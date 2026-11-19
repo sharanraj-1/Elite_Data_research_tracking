@@ -257,6 +257,10 @@ function buildCatalog_(ss) {
 }
 
 /* ============================== drop-off (live formulas) ============================== */
+/** Text for a cell written with setFormulas. Plain text there is parsed as a formula ("Pre-check" -> #NAME?),
+ *  so it must go in as a quoted string literal. */
+function txt_(s) { return "=\"" + String(s).replace(/"/g, "\"\"") + "\""; }
+
 function buildDropoff_(ss) {
   const sh = sheet_(ss, T.dropoff);
   resetSheet_(sh);
@@ -291,12 +295,12 @@ function buildDropoff_(ss) {
     const name = STAGE_NAMES[st];
     const row = r + 1 + j;
     const next = j < stages.length - 1 ? "E" + (row + 1) : "COUNTIFS(Sessions!$D$2:$D,\"Completed\",Sessions!$A$2:$A,\"<>test-*\")";
-    fr.push(["", name, "", "=COUNTUNIQUEIFS(Events!$B$2:$B,Events!$F$2:$F,\"" + name + "\",Events!$C$2:$C,\"view\",Events!$B$2:$B,\"<>test-*\")",
+    fr.push(["", txt_(name), "", "=COUNTUNIQUEIFS(Events!$B$2:$B,Events!$F$2:$F,\"" + name + "\",Events!$C$2:$C,\"view\",Events!$B$2:$B,\"<>test-*\")",
       "=IFERROR(E" + row + "/$C$6,0)", "=MAX(0,E" + row + "-" + next + ")",
       "=SPARKLINE(F" + row + ",{\"charttype\",\"bar\";\"max\",1;\"color1\",\"" + B.blue + "\"})", "", ""]);
   });
   const cRow = r + 1 + stages.length;
-  fr.push(["", "✅ Completed", "", "=COUNTIFS(Sessions!$D$2:$D,\"Completed\",Sessions!$A$2:$A,\"<>test-*\")", "=IFERROR(E" + cRow + "/$C$6,0)", "",
+  fr.push(["", txt_("✅ Completed"), "", "=COUNTIFS(Sessions!$D$2:$D,\"Completed\",Sessions!$A$2:$A,\"<>test-*\")", "=IFERROR(E" + cRow + "/$C$6,0)", "",
     "=SPARKLINE(F" + cRow + ",{\"charttype\",\"bar\";\"max\",1;\"color1\",\"" + B.lagoon + "\"})", "", ""]);
   sh.getRange(r + 1, 2, fr.length, 9).setFormulas(fr.map(function (x) { return x.map(String); }));
   sh.getRange(r + 1, 6, fr.length, 1).setNumberFormat("0%");
@@ -312,7 +316,7 @@ function buildDropoff_(ss) {
   const first = r + 1, lastRow = r + CATALOG.length;
   const rows = CATALOG.map(function (q, j) {
     const row = first + j, id = "\"" + q.id + "\"";
-    return [String(q.i), STAGE_NAMES[q.stage] || q.stage, q.title + (q.conditional ? "  (some people)" : ""),
+    return [String(q.i), txt_(STAGE_NAMES[q.stage] || q.stage), txt_(q.title + (q.conditional ? "  (some people)" : "")),
       "=COUNTUNIQUEIFS(Events!$B$2:$B,Events!$E$2:$E," + id + ",Events!$C$2:$C,\"view\",Events!$B$2:$B,\"<>test-*\")",
       "=COUNTUNIQUEIFS(Events!$B$2:$B,Events!$E$2:$E," + id + ",Events!$C$2:$C,\"answer\",Events!$B$2:$B,\"<>test-*\")",
       "=COUNTIFS(Sessions!$A$2:$A,\"<>test-*\",Sessions!$F$2:$F," + id + ",Sessions!$D$2:$D,\"Dropped\")+COUNTIFS(Sessions!$A$2:$A,\"<>test-*\",Sessions!$F$2:$F," + id + ",Sessions!$D$2:$D,\"In progress\",Sessions!$C$2:$C,\"<\"&" + idle + ")",

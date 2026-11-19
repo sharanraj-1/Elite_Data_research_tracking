@@ -71,7 +71,11 @@ class Range {
   setValues(v) { this.dims(v, "setValues"); v.forEach((row, i) => row.forEach((x, j) => { if (x !== null && typeof x === "object" && !(x instanceof Date)) fail(`${this.s.name}: object written to cell R${this.r + i}C${this.c + j}`); this.s.set(this.r + i, this.c + j, x); })); return this; }
   setValue(v) { this.s.set(this.r, this.c, v); return this; }
   setFormula(f) { checkFormula(f, this); this.s.set(this.r, this.c, f); return this; }
-  setFormulas(v) { this.dims(v, "setFormulas"); v.forEach((row, i) => row.forEach((x, j) => { if (typeof x !== "string") fail(`${this.s.name}: non-string in setFormulas`); checkFormula(x, this); this.s.set(this.r + i, this.c + j, x); })); return this; }
+  setFormulas(v) { this.dims(v, "setFormulas"); v.forEach((row, i) => row.forEach((x, j) => {
+    if (typeof x !== "string") fail(`${this.s.name}: non-string in setFormulas`);
+    // Sheets parses plain text here as a formula ("Pre-check" -> #NAME?), so text must be ="..." or a number
+    else if (x !== "" && !x.startsWith("=") && isNaN(Number(x))) fail(`${this.s.name}: plain text "${x.slice(0, 40)}" written with setFormulas at R${this.r + i}C${this.c + j} (shows #NAME? or #ERROR! in Sheets)`);
+    checkFormula(x, this); this.s.set(this.r + i, this.c + j, x); })); return this; }
   getValues() { return Array.from({ length: this.nr }, (_, i) => Array.from({ length: this.nc }, (_, j) => this.s.get(this.r + i, this.c + j))); }
   clearContent() { for (let i = 0; i < this.nr; i++) for (let j = 0; j < this.nc; j++) this.s.set(this.r + i, this.c + j, ""); return this; }
   getRow() { return this.r; } getNumRows() { return this.nr; } getNumColumns() { return this.nc; }
