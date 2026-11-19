@@ -22,7 +22,8 @@ const CATALOG = [
   "id": "name",
   "stage": "gate",
   "type": "name",
-  "title": "First up, what's your name?"
+  "title": "First up, what should we call you?",
+  "optional": true
  },
  {
   "i": 1,

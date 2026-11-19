@@ -596,8 +596,9 @@ const bonusYes = a => a.bonus_optin === "Yes, show me";
 // Questionnaire v2 (20 Nov 2026), revised after the research audit: the core flow asks about what actually happened.
 // Preference, feature and pricing ideas live in an optional, clearly labelled bonus round and are analysed separately.
 const Q = [
-  {id:"name", stage:"gate", type:"name", title:"First up, what's your name?",
-   sub:"Just your first name is fine. It goes on your boarding pass at the end."},
+  // Optional: 13 of the first 42 visitors left on this screen when a name was required.
+  {id:"name", stage:"gate", type:"name", optional:true, title:"First up, what should we call you?",
+   sub:"Optional. Just a first name, and it only goes on your boarding pass at the end. Or tap Skip."},
   {id:"gate_trip", stage:"gate", type:"single", title:"Have you taken an international trip?",
    sub:"Leisure holidays, work trips, offsites, conferences and incentive trips all count. We'll ask about your most recent one.",
    opts:[["✈️","Yes"],["🏠","No"]]},
@@ -1291,7 +1292,7 @@ const RENDER = {
     inp.addEventListener("input", () => { A.name = inp.value; draw(); });
     body.append(h("div", {class:"name-box"}, inp), hello);
     draw();
-    return {valid: () => (A.name || "").trim().length > 0, why: () => "Add your name to board."};
+    return {valid: () => true}; // optional: Next works with or without a name
   },
 
   single(q, body){
