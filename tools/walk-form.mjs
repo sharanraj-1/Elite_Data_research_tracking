@@ -25,6 +25,8 @@ const cdp = (method, params = {}) => new Promise(r => { const i = ++id; pending.
 const evaluate = async expr => { const r = await cdp("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400)); return r.result.result.value; };
 
 await cdp("Page.enable");
+// Keep test runs out of the live Google Sheet unless a local collector URL is in use.
+if (!process.env.ALLOW_SHEETS) { await cdp("Network.enable"); await cdp("Network.setBlockedURLs", { urls: ["*script.google.com*"] }); }
 await cdp("Page.navigate", { url });
 await wait(1500);
 await evaluate("localStorage.clear(); location.reload(); 1");
@@ -48,6 +50,7 @@ const walker = `(async (mode, variant) => {
     if (stop && t.includes(stop)) { log.push('STOPPED (simulated drop-off)'); return log; }
     const go = () => { const g = document.querySelector('#go'); if (g && !g.disabled) g.click(); };
     const main = document.querySelector('main');
+    if (main.querySelector('#nm')) { const n = main.querySelector('#nm'); n.value = 'Test Person'; n.dispatchEvent(new Event('input')); go(); continue; }
     if (main.querySelector('.side')) { for (let i = 0; i < 8 && main.querySelector('.side'); i++) { main.querySelector(variant ? '.side.b' : '.side.a').click(); await w(420); } continue; }
     if (main.querySelector('input[type=range]')) { const r = main.querySelector('input[type=range]'); r.value = variant ? 8 : 2; r.dispatchEvent(new Event('input')); go(); continue; }
     if (main.querySelector('.stepper')) { main.querySelector('[aria-label=Increase]').click(); go(); continue; }
@@ -59,7 +62,7 @@ const walker = `(async (mode, variant) => {
     if (rg) {
       const opts = rg.querySelectorAll('button');
       let i = variant && opts.length > 2 ? 1 : 0;
-      if (mode === 'no' && /international trip in the last/.test(t)) i = 1;
+      if (mode === 'no' && /taken an international trip/.test(t)) i = 1;
       opts[i].click(); await w(700);
       const g = document.querySelector('#go'); const h = document.querySelector('main h2');
       if (g && /Submit/.test(g.textContent) && h && h.textContent === t) go();

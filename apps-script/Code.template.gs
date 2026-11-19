@@ -531,16 +531,18 @@ function analyze_(R, Sx, now) {
 
   const ti = dist_(R, "trip_issue", null, true);
   M.tripIssueBase = ti.base;
-  M.tripNone = pct_(R.filter(function (r) { return NO_ISSUE.indexOf(r.a.trip_issue) >= 0; }).length, ti.base);
-  M.tripIssue = ti.rows.filter(function (x) { return NO_ISSUE.indexOf(x[0]) < 0 && x[0] !== "Can't recall"; }).map(function (x) {
-    const hit = R.filter(function (r) { return r.a.trip_issue === x[0]; });
+  // trip_issue is multi-select: a person can have several headaches, or one of the NO_ISSUE answers.
+  const hadIssue = function (r) { return arr_(r.a.trip_issue).some(function (x) { return NO_ISSUE.indexOf(x) < 0; }); };
+  M.tripNone = pct_(R.filter(function (r) { return arr_(r.a.trip_issue).length && !hadIssue(r); }).length, ti.base);
+  M.tripIssue = ti.rows.filter(function (x) { return NO_ISSUE.indexOf(x[0]) < 0; }).map(function (x) {
+    const hit = R.filter(function (r) { return has_(r, "trip_issue", x[0]); });
     const sev = mean_(hit.map(function (r) { return scaleNum_(r.a.trip_sev); }));
     const fixed = pct_(hit.filter(function (r) { return r.a.trip_resolved === "Yes, fully"; }).length, hit.filter(function (r) { return r.a.trip_resolved; }).length);
     const fu = mean_(hit.map(function (r) { return typeof r.a.trip_followups === "number" ? r.a.trip_followups : null; }));
     const opp = x[2] * (sev || 0) / 5 * 100;
     return [x[0], x[1], x[2], sev, fixed, fu, opp];
   }).sort(function (a, b) { return b[6] - a[6]; });
-  const withIssue = R.filter(function (r) { return r.a.trip_issue && NO_ISSUE.indexOf(r.a.trip_issue) < 0 && r.a.trip_issue !== "Can't recall"; });
+  const withIssue = R.filter(hadIssue);
   M.tripHit = dist_(withIssue, "trip_hit", null, true);
   M.tripSev = scaleDist_(R, "trip_sev");
   M.resolved = dist_(withIssue, "trip_resolved");
@@ -643,7 +645,7 @@ function analyze_(R, Sx, now) {
   /* ---------- voice of traveller ---------- */
   M.quotes = [];
   R.forEach(function (r) {
-    [["pre_impact_story", "Before the trip", r.a.pre_impact], ["trip_sev_story", "During the trip: " + (r.a.trip_issue || ""), r.a.trip_sev], ["delight_what_story", "Delight: " + (r.a.delight_who || ""), ""]]
+    [["pre_impact_story", "Before the trip", r.a.pre_impact], ["trip_sev_story", "During the trip: " + arr_(r.a.trip_issue).join(", "), r.a.trip_sev], ["delight_what_story", "Delight: " + (r.a.delight_who || ""), ""]]
       .forEach(function (k) { const t = String(r.a[k[0]] || "").trim(); if (t.length > 12) M.quotes.push([r.at, r.persona, k[1], k[2] || "", t]); });
   });
   M.quotes.sort(function (a, b) { return (b[0] instanceof Date ? b[0].getTime() : 0) - (a[0] instanceof Date ? a[0].getTime() : 0); });
@@ -1079,6 +1081,7 @@ function generateDemo_(count, seed) {
     const start = new Date(now - rnd() * 12 * 86400000);
     const device = pick(devices), source = pick(sources, [5, 3, 2, 2]);
     const a = {};
+    a.name = pick(["Aanya", "Rohan", "Meera", "Vikram", "Isha", "Kabir", "Tara", "Arjun", "Naina", "Dev"]);
     a.gate_trip = rnd() < 0.06 ? "No" : "Yes";
     a.trip_count = pick(O("trip_count"), [3, 5, 3, 1]);
     a.dest = some(O("dest").slice(0, 17), rnd() < 0.7 ? 1 : 2, [9, 6, 6, 4, 4, 3, 3, 2, 4, 5, 3, 3, 4, 2, 3, 4, 2]);
@@ -1101,11 +1104,11 @@ function generateDemo_(count, seed) {
     if (a.pre_impact) { const v = parseInt(a.pre_impact, 10); a.pre_impact = v + " - " + O("pre_impact")[v - 1]; }
     a.pre_sorted = some(O("pre_sorted").slice(0, 11), 2 + Math.floor(rnd() * 3), [6, 5, 3, 3, 3, biz ? 3 : 1, 1, 1.5, 2, 0.5, 2]);
     if (a.pre_sorted.length >= 2) a.pre_pain = rnd() < 0.15 ? "Honestly, none were a hassle" : pick(a.pre_sorted);
-    a.trip_issue = rnd() < 0.22 ? "No inconvenience at all" : pick(O("trip_issue").slice(0, 11), [6, 2, 3, 2.5, 2, 1.5, 1, 0.5, alone ? 0 : 2, alone ? 0 : 2, 2]);
-    const issue = a.trip_issue !== "No inconvenience at all";
+    a.trip_issue = rnd() < 0.22 ? ["No inconvenience at all"] : some(O("trip_issue").slice(0, 11), 1 + Math.floor(rnd() * 2.3), [6, 2, 3, 2.5, 2, 1.5, 1, 0.5, alone ? 0 : 2, alone ? 0 : 2, 2]);
+    const issue = a.trip_issue[0] !== "No inconvenience at all";
     if (issue) {
       a.trip_hit = some(O("trip_hit"), 1 + Math.floor(rnd() * 2.5), [5, 3, 3, 2, 3]);
-      const sev = a.trip_issue === "Flight delay or cancellation" || a.trip_issue === "Lost or delayed baggage" ? 3 + Math.floor(rnd() * 2.6) : 1 + Math.floor(rnd() * 3.5);
+      const sev = a.trip_issue.indexOf("Flight delay or cancellation") >= 0 || a.trip_issue.indexOf("Lost or delayed baggage") >= 0 ? 3 + Math.floor(rnd() * 2.6) : 1 + Math.floor(rnd() * 3.5);
       a.trip_sev = Math.min(5, sev) + " - " + O("trip_sev")[Math.min(5, sev) - 1];
       a.trip_contact = rnd() < 0.15 ? ["Nobody, I sorted it myself"] : some(O("trip_contact").slice(0, 7), 1 + Math.floor(rnd() * 2), [4, 2, 3, 3, 2, biz ? 2 : 0, 1]);
       if (a.trip_contact[0] !== "Nobody, I sorted it myself") a.trip_followups = Math.floor(rnd() * (a.trip_contact.indexOf("Booking app support") >= 0 ? 7 : 4));
@@ -1136,7 +1139,7 @@ function generateDemo_(count, seed) {
     a.msg_freq = pick(O("msg_freq"), [3, 4, 3, 1]);
     a.concierge_pay = biz || (a.spend && a.spend.indexOf("lakh or more") > 0) ? pick(O("concierge_pay"), [1, 1, 3, 2, 2]) : pick(O("concierge_pay"), [4, 3, 2, 0.5, 1]);
     a.followup = rnd() < 0.35 ? "Yes, happy to chat" : "Not this time";
-    if (a.followup === "Yes, happy to chat") { a.contact_name = pick(["Aanya", "Rohan", "Meera", "Vikram", "Isha", "Kabir"]); a.contact_phone = "+91 9" + Math.floor(100000000 + rnd() * 899999999); a.call_type = pick(["Phone call", "WhatsApp call"]); a.slot1 = "Sat, 28 Nov 2026, 7:00 PM"; a.slot2 = "Sun, 29 Nov 2026, 12:30 PM"; a.timezone = "IST, UTC+5:30 (India)"; }
+    if (a.followup === "Yes, happy to chat") { a.contact_name = a.name; a.contact_phone = "+91 9" + Math.floor(100000000 + rnd() * 899999999); a.call_type = pick(["Phone call", "WhatsApp call"]); a.slot1 = "Sat, 28 Nov 2026, 7:00 PM"; a.slot2 = "Sun, 29 Nov 2026, 12:30 PM"; a.timezone = "IST, UTC+5:30 (India)"; }
 
     const persona = a.purpose.indexOf("Company offsite") === 0 ? "The Offsite Orchestrator" : a.purpose.indexOf("Work") === 0 ? "The Business Jetsetter" : family ? "The Family Navigator" :
       (a.companions.indexOf("Friends") >= 0 || a.companions.indexOf("Colleagues") >= 0) ? "The Squad Captain" : a.companions.indexOf("Partner or spouse") >= 0 ? "The Romantic Escapist" : alone ? "The Solo Explorer" : "The Globe Trotter";
@@ -1149,7 +1152,8 @@ function generateDemo_(count, seed) {
       return !q.conditional || a[q.id] !== undefined;
     });
     let stopAt = visibleIds.length;
-    if (a.gate_trip === "No") stopAt = 1;
+    const gateAt = visibleIds.findIndex(function (q) { return q.id === "gate_trip"; });
+    if (a.gate_trip === "No") stopAt = gateAt + 1; // answers the name and the trip question, then exits
     else if (rnd() < 0.32) {
       const hot = ["dest", "pre_issue", "trip_sev", "delight_what", "tot", "features_top3", "ai_tasks", "contact"];
       const target = rnd() < 0.7 ? pick(hot, [1, 1.2, 2.5, 1.5, 1, 2, 1, 1]) : visibleIds[1 + Math.floor(rnd() * (visibleIds.length - 2))].id;
@@ -1159,7 +1163,8 @@ function generateDemo_(count, seed) {
     let t = start.getTime();
     events.push([new Date(t), sid, "start", "", "", "", "", "", device, source]);
     let answered = 0, lastQ = null;
-    for (let j = 0; j < Math.min(stopAt + 1, visibleIds.length); j++) {
+    const viewTo = a.gate_trip === "No" ? stopAt : stopAt + 1; // an exit shows no next question
+    for (let j = 0; j < Math.min(viewTo, visibleIds.length); j++) {
       const q = visibleIds[j];
       const stageName = STAGE_NAMES[q.stage];
       t += 1500;
