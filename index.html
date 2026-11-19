@@ -423,8 +423,30 @@ select.field{appearance:none;background-image:url("data:image/svg+xml,<svg xmlns
 @keyframes land{50%{transform:translate(6px,6px) rotate(6deg)}}
 .foot{color:rgba(255,255,255,.7);font-size:13px;text-align:center;margin-top:26px}
 
+/* contact bar: fixed to the bottom on every screen */
+.shell{padding-bottom:120px}
+.contact{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:10px;padding:7px 7px 7px 16px;border-radius:999px;background:rgba(11,18,87,.74);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 40px -16px rgba(11,18,87,.9);color:#fff;max-width:calc(100% - 24px);animation:barIn .8s var(--out) .5s backwards}
+@keyframes barIn{from{opacity:0;transform:translate(-50%,26px)}}
+.contact .lbl{font-size:13px;font-weight:600;color:rgba(255,255,255,.78);white-space:nowrap;display:flex;align-items:center;gap:7px}
+.contact .lbl .em{font-size:20px}
+.person{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.09);border-radius:999px;padding:4px;min-width:0}
+.person .av{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:13px;background:var(--sun);color:var(--ink)}
+.person .av.s{background:var(--lagoon)}
+.person .who{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.person .who b{font-family:var(--display);font-size:13px;font-weight:600}
+.person .who a{color:rgba(255,255,255,.82);font-size:12.5px;font-weight:600;text-decoration:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+.person .who a:hover{color:var(--sun)}
+.person .li{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#0A66C2;color:#fff;transition:transform .3s var(--spring)}
+.person .li:hover{transform:scale(1.12) rotate(-6deg)}
+.person .li svg{width:15px;height:15px}
+
 @media (max-width:640px){
   body{font-size:16px}
+  .contact{bottom:10px;padding:5px;gap:5px;width:calc(100% - 20px);justify-content:space-between}
+  .contact .lbl,.person .cc{display:none}
+  .person{flex:1;padding-right:5px;justify-content:space-between}
+  .person .av{width:28px;height:28px}
+  .person .li{width:28px;height:28px}
   .opts{grid-template-columns:1fr;gap:10px}
   .body{padding:22px 18px 18px}
   .stub{padding:14px 16px 12px}
@@ -504,6 +526,19 @@ select.field{appearance:none;background-image:url("data:image/svg+xml,<svg xmlns
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="conf" id="conf" aria-hidden="true"></div>
 <div class="fx" id="fx" aria-hidden="true"></div>
+<aside class="contact" aria-label="Contact the researchers">
+  <span class="lbl"><span class="em" data-live aria-hidden="true">💬</span>Questions? Reach us</span>
+  <div class="person">
+    <span class="av" aria-hidden="true">K</span>
+    <span class="who"><b>Karan</b><a href="tel:+918971054341" aria-label="Call Karan on +91 89710 54341"><span class="cc">+91 </span>89710 54341</a></span>
+    <a class="li" href="https://www.linkedin.com/in/karan-kulkarni-278378214/" target="_blank" rel="noopener" aria-label="Karan on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.1c0-1.2 0-2.8-1.7-2.8s-2 1.3-2 2.7V21h-4z"/></svg></a>
+  </div>
+  <div class="person">
+    <span class="av s" aria-hidden="true">S</span>
+    <span class="who"><b>Sharan</b><a href="tel:+919538380620" aria-label="Call Sharan on +91 95383 80620"><span class="cc">+91 </span>95383 80620</a></span>
+    <a class="li" href="https://www.linkedin.com/in/sharan-raj-vepamaninti-600043259/" target="_blank" rel="noopener" aria-label="Sharan on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.1c0-1.2 0-2.8-1.7-2.8s-2 1.3-2 2.7V21h-4z"/></svg></a>
+  </div>
+</aside>
 
 <script>
 (() => {
@@ -1682,7 +1717,7 @@ addEventListener("keydown", e => {
 
 /* ================= boot ================= */
 buildRoute();
-document.querySelectorAll("header [data-live]").forEach(x => playEm(x, x.closest(".logo") ? true : false));
+document.querySelectorAll("header [data-live], .contact [data-live]").forEach(x => playEm(x, x.closest(".logo") ? true : false));
 const s = load(); if (s && s.miles) setMiles(s.miles);
 welcome();
 })();
