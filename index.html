@@ -439,10 +439,12 @@ select.field{appearance:none;background-image:url("data:image/svg+xml,<svg xmlns
 .person .li{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#0A66C2;color:#fff;transition:transform .3s var(--spring)}
 .person .li:hover{transform:scale(1.12) rotate(-6deg)}
 .person .li svg{width:15px;height:15px}
+/* Netlify pins a "Powered by Netlify" badge to the bottom-right corner; sit above it wherever they would collide */
+@media (max-width:1000px){ .contact{bottom:64px} .shell{padding-bottom:150px} }
 
 @media (max-width:640px){
   body{font-size:16px}
-  .contact{bottom:10px;padding:5px;gap:5px;width:calc(100% - 20px);justify-content:space-between}
+  .contact{bottom:60px;padding:5px;gap:5px;width:calc(100% - 20px);justify-content:space-between}
   .contact .lbl,.person .cc{display:none}
   .person{flex:1;padding-right:5px;justify-content:space-between}
   .person .av{width:28px;height:28px}
