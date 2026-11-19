@@ -482,6 +482,16 @@ select.field{appearance:none;background-image:url("data:image/svg+xml,<svg xmlns
   .opt .k{display:none}
   .pips i{width:6px;height:6px}.pips i.cur{width:16px}
 }
+/* Phones and tablets: keep the sky but drop the costly layers. A full-screen blend layer and four huge animated
+   gradients each need their own GPU texture, which adds to memory pressure on phones. */
+@media (max-width:640px), (pointer:coarse){
+  .grain{display:none}
+  .blob{will-change:auto;animation:none}
+  .b3,.b4{display:none}
+  .arcs .path{animation:none}
+  .arcs .jet{display:none}
+  .overlay{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(11,18,87,.72)}
+}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
   .blob{animation:none}
@@ -865,6 +875,7 @@ function lottieLib(){
 const jsonCache = {};
 const getJson = cp => jsonCache[cp] || (jsonCache[cp] = fetch(`https://fonts.gstatic.com/s/e/notoemoji/latest/${cp}/lottie.json`).then(r => r.ok ? r.json() : null).catch(() => null));
 const LOTS = new WeakMap();
+const LIVE = new Set(); // every mounted animation, so ones that have left the page can be destroyed
 /** Mounts the animated version over an .em span. Resolves to the Lottie animation, or null when there is none. */
 function lot(el){
   if (!el || reduced) return Promise.resolve(null);
@@ -875,14 +886,26 @@ function lot(el){
     el.dataset.e = ch;
     const box = h("span", {class:"lot"});
     el.replaceChildren(h("span", {class:"g"}, ch), box);
-    const a = L.loadAnimation({container:box, renderer:"svg", loop:true, autoplay:false, animationData:structuredClone(data)});
+    // the parsed JSON is shared between players (Lottie only reads it), so no per-mount copy of up to 180 KB
+    const a = L.loadAnimation({container:box, renderer:"svg", loop:true, autoplay:false, animationData:data});
     a.addEventListener("DOMLoaded", () => el.classList.add("has-lot"));
     el._anim = a;
+    LIVE.add(el);
     return a;
   });
   LOTS.set(el, p);
   return p;
 }
+/** Destroys animations whose emoji is no longer on the page. Without this every screen leaked its animations,
+ *  which kept running off-screen and pushed phones past their memory limit (the page reloaded or crashed). */
+function reap(){
+  for (const el of LIVE){
+    if (el.isConnected) continue;
+    try { el._anim && el._anim.destroy(); } catch (e) {}
+    el._anim = null; LIVE.delete(el);
+  }
+}
+setInterval(reap, 3000);
 function playEm(el, loop = true){
   if (!el) return;
   lot(el).then(a => { if (!a || (!a.isPaused && a.loop === loop)) return; a.loop = loop; a.goToAndPlay(0, true); });
@@ -1018,6 +1041,7 @@ function boardPanel(){
     h("div", {class:"board-foot"}, em("🎟️", "", true), "Your gate opens when you tap Board now.")));
   panel.querySelectorAll("[data-live]").forEach(x => playEm(x));
   panelMode = "board";
+  reap();
 }
 function updatePanel(stageIdx, p){
   if (panelMode !== "flight"){
@@ -1032,7 +1056,7 @@ function updatePanel(stageIdx, p){
   const s = stageIdx >= 0 ? STAGES[stageIdx] : {name:"Pre-check", em:"🎟️"};
   $("#pnName").textContent = s.name;
   const box = $("#pnEmBox");
-  if (box.dataset.e !== s.em){ box.dataset.e = s.em; const x = em(s.em); box.replaceChildren(x); playEm(x); }
+  if (box.dataset.e !== s.em){ box.dataset.e = s.em; const x = em(s.em); box.replaceChildren(x); playEm(x); reap(); }
   STAGES.forEach((x, i) => {
     const li = $("#pn" + i);
     li.className = i < stageIdx ? "done" : i === stageIdx ? "now" : "";
@@ -1111,7 +1135,7 @@ let toastT;
 function toast(msg){
   const t = $("#toast"), [txt, ch] = splitEm(msg);
   t.replaceChildren(...(ch ? [em(ch)] : []), h("span", {}, txt));
-  t.classList.add("on"); playEm(t.querySelector(".em"));
+  t.classList.add("on"); playEm(t.querySelector(".em")); reap();
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400);
 }
 const CONF = ["✈️","🌴","🗺️","🧳","🌍","🏝️","🎒","📸","🍹","🗼","⛰️","🛳️","🎟️","☀️","🥂","🧭"];
@@ -1153,6 +1177,7 @@ function swap(el, dir = 1){
   const enter = () => {
     if (entered) return; entered = true;
     main.innerHTML = ""; main.append(el);
+    reap();
     if (!reduced) el.animate([
       {opacity:0, transform:`translateY(${44 * dir}px) rotateX(${-12 * dir}deg) scale(.97)`},
       {opacity:1, transform:`translateY(${-5 * dir}px) rotateX(${1.5 * dir}deg) scale(1)`, offset:.65},
