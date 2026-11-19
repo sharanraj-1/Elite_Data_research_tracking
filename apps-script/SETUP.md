@@ -53,13 +53,29 @@ Remove it with **Remove demo data** before you share any numbers.
 
 | Tab | Level | What it shows | Updates |
 |---|---|---|---|
-| 📊 Overview | Entry | Starts, completions, live users, personas, destinations, spend, sources, devices | KPIs live; tables within a minute |
-| 🚦 Drop-off | Entry | Stage funnel and question-by-question drop-off, people on each question right now, median answer time, biggest leak | Live formulas |
-| 🔍 Pain points | Mid | Pre-trip gaps, prep impact, in-trip headaches ranked by opportunity, resolution by who they contacted, delight moments | Within a minute |
-| 🧭 Preferences | Mid | This-or-that splits, layover tolerance, add-ons, offer timing, channels, message tolerance, support, data sharing, group friction | Within a minute |
-| 🚀 Strategy | High | Feature priority index, demand by persona, AI trust ladder and autonomy, cancellation behaviour, willingness to pay by spend, upsell potential, human vs app, pain vs demand, segment snapshot | Within a minute |
-| 💡 Insights | High | Auto-written findings with numbers, plus traveller quotes | Within a minute |
-| Responses / Sessions / Events | Raw | One row per completed response, per visitor, and per action | Live |
+| 📊 Overview | Sample | Starts, completions, live users, personas, destinations, spend, booking channel and provider, sources, devices | KPIs live; tables within a minute |
+| 🚦 Drop-off | Sample | Stage funnel and question-by-question drop-off, people on each question right now, median answer time, biggest leak | Live formulas |
+| 🔍 Pain points | What happened | Preparation gaps, booking changes after confirmation, every problem reported, the main incident, time and cost bands, response and fix times, follow-ups (zero and can't recall kept apart), offline moments, helpful service | Within a minute |
+| 🧳 After & corporate | What happened | Extras actually bought, recommend / rebook / review, group coordination, segments, payer vs approver on work trips, interview recruitment funnel | Within a minute |
+| 🧭 Preferences | Bonus round | This-or-that, layover, wish-list extras, offer timing, channels, help preference. Ideas, not experiences | Within a minute |
+| 🚀 Strategy | Bonus round | Idea appeal (menu-preference score), AI comfort, cancellation scenario, concierge reaction, reported problems vs idea appeal, segment snapshot | Within a minute |
+| 💡 Insights | All | Auto-written findings with n of N, plus traveller quotes linked to their session id | Within a minute |
+| ✅ Research quality | Evidence | Sample by questionnaire version, test records left out, no issue vs can't recall vs missing, usable incident accounts, defaults vs confirmed numbers, fields not collected yet | Within a minute |
+| Responses / Sessions / Events | Raw | One row per completed response, per visitor, and per action. Each row records its questionnaire version | Live |
+
+Every table states its base (N) under the title, so each share reads as n ÷ N.
+
+## Test records
+
+Add `?test=1` to the link (for example `https://trip-debrief.netlify.app/?test=1`) to make a clearly labelled test submission.
+Its session id starts with `test-`. The dashboard counts it in ✅ Research quality but never in results, and
+**✈️ Trip Debrief → Remove test records** deletes it.
+
+## Questionnaire versions
+
+`const QV` in `index.html` is the questionnaire version, stored with every session and response. v1 is the original
+questions; v2 is the revision after the research audit. Old answers are kept exactly as given. Questions added in v2 show
+as "not collected" for v1 records, never as zero. Bump `QV` whenever you change questions.
 
 ## Tracking where people come from
 

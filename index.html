@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trip Debrief ✈️</title>
-<meta name="description" content="Tell us about your last trip abroad. A 6-minute research survey by Karan and Sharan.">
+<meta name="description" content="Tell us about your last trip abroad. A short research survey by Karan and Sharan.">
 <meta name="theme-color" content="#2433E6">
 <meta property="og:title" content="Trip Debrief ✈️ Tell us about your last trip abroad">
-<meta property="og:description" content="Collect 5 passport stamps in about 6 minutes. Student research on international travel.">
+<meta property="og:description" content="Mostly taps, and you collect passport stamps as you go. Student research on international travel.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈️</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -248,6 +248,10 @@ label.fl small{font-weight:500;color:var(--ink-soft)}
 .story h3 .em{font-size:20px}
 .story p{margin:0 0 12px;font-size:14px;color:var(--ink-soft)}
 .starters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.prompts{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:8px;counter-reset:pr}
+.prompts li{counter-increment:pr;font-size:14px;font-weight:600;background:#fff;border:1.5px solid #AEB5E8;border-radius:999px;padding:5px 12px 5px 6px;display:flex;align-items:center;gap:7px}
+.prompts li::before{content:counter(pr);display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-family:var(--display)}
+.chips.quick{margin-top:16px}
 .starter{border:1.5px solid var(--ink);background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;transition:transform .25s var(--spring),background .2s}
 .starter:hover{background:var(--sun);transform:translateY(-2px) rotate(-1deg)}
 .story textarea.field{background:#fff}
@@ -491,15 +495,18 @@ select.field{appearance:none;background-image:url("data:image/svg+xml,<svg xmlns
   <input name="bot-field">
   <input name="name"><input name="gate_trip"><input name="trip_count"><input name="dest"><input name="dest_other"><input name="when">
   <input name="purpose"><input name="purpose_other"><input name="companions"><input name="companions_other"><input name="party">
-  <input name="arranged"><input name="agency"><input name="agency_other"><input name="role"><input name="payer"><input name="payer_other"><input name="spend">
-  <input name="pre_issue"><input name="pre_impact"><textarea name="pre_impact_story"></textarea><input name="pre_sorted"><input name="pre_pain">
-  <input name="trip_issue"><input name="trip_issue_other"><input name="trip_hit"><input name="trip_sev"><textarea name="trip_sev_story"></textarea>
-  <input name="trip_contact"><input name="trip_followups"><input name="trip_resolved"><input name="delight_who"><input name="delight_what"><textarea name="delight_what_story"></textarea>
-  <input name="tot_1"><input name="tot_2"><input name="tot_3"><input name="tot_4"><input name="tot_5"><input name="tot_6">
-  <input name="layover"><input name="group_friction"><input name="addons"><input name="upsell_timing">
-  <input name="features_top3"><input name="disruption_mode"><input name="ai_tasks"><input name="support_pref"><input name="data_share"><input name="channel"><input name="msg_freq"><input name="concierge_pay">
+  <input name="arranged"><input name="agency"><input name="agency_other"><input name="role"><input name="payer"><input name="payer_other"><input name="approver"><input name="spend">
+  <input name="pre_issue"><input name="pre_issue_other"><input name="pre_impact"><textarea name="pre_impact_story"></textarea><input name="pre_sorted"><input name="pre_sorted_other"><input name="pre_pain"><textarea name="pre_pain_story"></textarea>
+  <input name="amend"><input name="amend_other"><input name="amend_outcome"><textarea name="amend_outcome_story"></textarea><input name="amend_approver">
+  <input name="trip_issue"><input name="trip_issue_other"><input name="trip_worst"><input name="trip_hit"><input name="trip_time"><input name="trip_money"><input name="trip_sev"><textarea name="trip_sev_story"></textarea>
+  <input name="trip_contact"><input name="trip_contact_other"><input name="trip_ack"><input name="trip_followups"><input name="trip_resolved"><input name="trip_fix_time">
+  <input name="offline"><input name="offline_what"><input name="offline_what_other">
+  <input name="delight_who"><input name="delight_who_other"><input name="delight_what"><input name="delight_what_other"><textarea name="delight_what_story"></textarea>
+  <input name="group_friction"><input name="group_friction_other"><input name="extras_bought"><input name="extras_bought_other"><input name="extras_who"><input name="after_actions">
+  <input name="bonus_optin"><input name="tot_1"><input name="tot_2"><input name="tot_3"><input name="tot_4"><input name="tot_5"><input name="tot_6">
+  <input name="layover"><input name="addons"><input name="upsell_timing"><input name="features_top3"><input name="disruption_mode"><input name="ai_tasks"><input name="support_pref"><input name="channel"><input name="concierge_pay">
   <input name="followup"><input name="contact_name"><input name="contact_phone"><input name="call_type"><input name="slot1"><input name="slot2"><input name="timezone">
-  <input name="persona"><input name="miles"><input name="submitted_at"><textarea name="answers_json"></textarea>
+  <input name="persona"><input name="miles"><input name="submitted_at"><input name="form_version"><input name="test"><textarea name="answers_json"></textarea>
 </form>
 
 <div class="sky" aria-hidden="true">
@@ -549,33 +556,46 @@ select.field{appearance:none;background-image:url("data:image/svg+xml,<svg xmlns
 /* ================= content ================= */
 const STAGES = [
   {id:"s1", name:"Check-in",      em:"🧳", stamp:"Checked in",   cheer:"Bags dropped, boarding pass in hand.", color:"#FF5B57"},
-  {id:"s2", name:"Pre-flight",    em:"🛂", stamp:"Cleared",      cheer:"Immigration cleared. Smooth as a lounge espresso.", color:"#2433E6"},
-  {id:"s3", name:"On the ground", em:"🗺️", stamp:"Landed",       cheer:"You just told us the stuff no booking site ever asks. That's gold.", color:"#14C9A6"},
-  {id:"s4", name:"Travel style",  em:"🌴", stamp:"Style noted",  cheer:"We now know exactly how you like to roam.", color:"#E2A000"},
-  {id:"s5", name:"Co-pilot",      em:"🤖", stamp:"Co-pilot built", cheer:"You just designed the app you wish you had on your last trip.", color:"#8A3FFC"},
+  {id:"s2", name:"Pre-flight",    em:"🛂", stamp:"Cleared",      cheer:"Prep and booking changes logged. Smooth as a lounge espresso.", color:"#2433E6"},
+  {id:"s3", name:"On the ground", em:"🗺️", stamp:"Landed",       cheer:"You just told us what really happened on the trip. That's gold.", color:"#14C9A6"},
+  {id:"s4", name:"After the trip", em:"🌴", stamp:"Trip wrapped", cheer:"Thanks for telling us what happened after you got back.", color:"#E2A000"},
+  {id:"s5", name:"Bonus round",   em:"🤖", stamp:"Bonus done",   cheer:"Nearly home. Just one last question.", color:"#8A3FFC"},
   {id:"s6", name:"Final call",    em:"☎️", stamp:"Home",         cheer:"", color:"#0B1257"}
 ];
 
-const STORY = {
-  pre: ["I only found out at the airport that…","I had to keep chasing them for…","The documents finally arrived…","Nobody told us that…"],
-  trip:["Our flight was… and we ended up…","We lost about … hours because…","It cost us roughly ₹… extra when…","The worst part was…"],
-  joy: ["Without me asking, they…","They went out of their way to…","It saved us … because…","I still remember when…"]
+// Neutral prompts guide a story without putting words in anyone's mouth (nothing is inserted into the answer).
+const PROMPTS = {
+  incident: ["What happened?", "What did you do next?", "What was the outcome?"],
+  change:   ["What did you ask to change?", "Who had to approve it?", "How did it end?"],
+  hassle:   ["What made it hard?", "What did you do instead?"],
+  helped:   ["What did they do?", "Why did it matter to you?"]
 };
 
 const has = (v, x) => Array.isArray(v) && v.includes(x);
 const hasAny = (v, xs) => Array.isArray(v) && v.some(x => xs.includes(x));
 const NOISSUE = ["None", "Can't recall"];
+const CORPORATE = a => ["Work or client meetings", "Company offsite, conference or incentive trip", "Mix of work and leisure"].includes(a.purpose)
+  || ["My employer (including reimbursement)", "Shared between employer and travellers"].includes(a.payer);
+const NO_TRIP_ISSUE = ["No inconvenience at all", "Can't recall"];
+const tripIssues = a => (Array.isArray(a.trip_issue) ? a.trip_issue : []).filter(x => !NO_TRIP_ISSUE.includes(x));
+const NO_HELP = ["Nobody, I sorted it myself", "I didn't try to get help"];
+const contacted = a => Array.isArray(a.trip_contact) && a.trip_contact.some(x => !NO_HELP.includes(x) && x !== "I tried but couldn't reach anyone");
+const amended = a => Array.isArray(a.amend) && a.amend.some(x => !["No, nothing changed", "Can't recall"].includes(x));
+const bonusYes = a => a.bonus_optin === "Yes, show me";
 
+// Questionnaire v2 (20 Nov 2026), revised after the research audit: the core flow asks about what actually happened.
+// Preference, feature and pricing ideas live in an optional, clearly labelled bonus round and are analysed separately.
 const Q = [
   {id:"name", stage:"gate", type:"name", title:"First up, what's your name?",
    sub:"Just your first name is fine. It goes on your boarding pass at the end."},
   {id:"gate_trip", stage:"gate", type:"single", title:"Have you taken an international trip?",
-   sub:"Leisure holidays, work trips, offsites, conferences and incentive trips all count.",
+   sub:"Leisure holidays, work trips, offsites, conferences and incentive trips all count. We'll ask about your most recent one.",
    opts:[["✈️","Yes"],["🏠","No"]]},
 
-  // ---- S1 check-in
-  {id:"trip_count", stage:"s1", type:"single", title:"How many trips abroad do you take in a typical year?",
-   opts:[["1️⃣","Just 1"],["✌️","2 to 3"],["🌍","4 to 6"],["🚀","7 or more"]]},
+  // ---- S1 check-in: a short factual profile of the most recent trip
+  {id:"trip_count", stage:"s1", type:"single", optional:true, title:"How many trips abroad do you take in a typical year?",
+   sub:"Optional. A rough guess is fine.",
+   opts:[["1️⃣","Just 1"],["✌️","2 to 3"],["🌍","4 to 6"],["🚀","7 or more"],["🤷","Not sure"]]},
   {id:"dest", stage:"s1", type:"chips", title:"On your most recent trip, where did you go?", sub:"Pick every country you visited.",
    opts:[["🇦🇪","UAE"],["🇹🇭","Thailand"],["🇸🇬","Singapore"],["🇮🇩","Indonesia (Bali)"],["🇻🇳","Vietnam"],["🇲🇾","Malaysia"],["🇲🇻","Maldives"],["🇱🇰","Sri Lanka"],["🇯🇵","Japan"],["🇬🇧","UK"],["🇫🇷","France"],["🇮🇹","Italy"],["🇨🇭","Switzerland"],["🇪🇸","Spain"],["🇹🇷","Türkiye"],["🇺🇸","USA"],["🇦🇺","Australia"],["🌐","Somewhere else"]],
    other:{when:"Somewhere else", ph:"Which country or countries?"}},
@@ -586,75 +606,140 @@ const Q = [
   {id:"companions", stage:"s1", type:"multi", title:"Who travelled with you?", sub:"Select all that apply.",
    opts:[["🧍","I travelled alone"],["💑","Partner or spouse"],["👶","Children"],["👵","Parents or other relatives"],["🍻","Friends"],["👔","Colleagues"],["➕","Someone else"]],
    exclusive:["I travelled alone"], other:{when:"Someone else", ph:"Who else came along?"}},
-  {id:"party", stage:"s1", type:"stepper", title:"How many of you were travelling, including you?", min:2, max:60, def:2,
+  {id:"party", stage:"s1", type:"stepper", title:"How many of you were travelling, including you?", min:2, max:60,
+   sub:"Tap + to set the number.",
    showIf:a => !has(a.companions,"I travelled alone")},
   {id:"arranged", stage:"s1", type:"single", title:"How was the trip mainly arranged?",
    opts:[["🏢","Through a travel company"],["🤝","Through a local travel agent"],["🧭","I booked it myself"],["🧩","A combination"],["🏛️","Employer or company travel desk"],["🤷","Someone else arranged it, not sure how"]]},
-  {id:"agency", stage:"s1", type:"chips", optional:true, title:"Which travel company or agent did you use?", sub:"Pick any that apply, or skip.",
-   showIf:a => ["Through a travel company","Through a local travel agent","A combination"].includes(a.arranged),
-   opts:[["","MakeMyTrip"],["","Thomas Cook"],["","SOTC"],["","Veena World"],["","EaseMyTrip"],["","Cleartrip"],["","Yatra"],["","Pickyourtrail"],["","Booking.com"],["","Agoda"],["","Expedia"],["","Airbnb"],["","A local agent"],["","Another one"]],
-   other:{when:"Another one", ph:"Which one?"}},
+  {id:"agency", stage:"s1", type:"chips", optional:true, title:"Which travel company or agent handled it?",
+   sub:"Pick any that apply, or skip. If your employer booked it, pick the agency if you know it.",
+   showIf:a => ["Through a travel company","Through a local travel agent","A combination","Employer or company travel desk"].includes(a.arranged),
+   opts:[["","Holiday Tribe"],["","MakeMyTrip"],["","Thomas Cook"],["","SOTC"],["","Veena World"],["","EaseMyTrip"],["","Cleartrip"],["","Yatra"],["","Pickyourtrail"],["","Booking.com"],["","Agoda"],["","Expedia"],["","Airbnb"],["","A local agent"],["","Another one"],["","Don't know"]],
+   exclusive:["Don't know"], other:{when:"Another one", ph:"Which one?"}},
   {id:"role", stage:"s1", type:"single", title:"What was your role in planning it?",
    opts:[["🧠","I was the main planner"],["🤜","We shared the planning"],["🛋️","Someone else arranged it"],["📋","I was the company organiser or travel coordinator"]]},
   {id:"payer", stage:"s1", type:"single", title:"Who paid for the trip?",
    opts:[["💳","Me or others in my travel party"],["🏢","My employer (including reimbursement)"],["⚖️","Shared between employer and travellers"],["✨","Someone else"],["🤐","Not sure or prefer not to say"]],
    other:{when:"Someone else", ph:"Who paid?"}},
+  {id:"approver", stage:"s1", type:"single", title:"Who had to approve bookings or extra costs on this trip?",
+   sub:"The person who pays isn't always the one who approves.",
+   showIf:a => CORPORATE(a),
+   opts:[["🙋","I could approve it myself"],["👔","My manager"],["🏛️","Company travel desk or policy"],["💼","The client"],["🙅","Nothing needed approval"],["🤷","Not sure"]]},
   {id:"spend", stage:"s1", type:"single", optional:true, title:"Roughly what did the whole trip cost, for everyone?",
-   sub:"Flights and stays included. Optional, and it stays private.",
+   sub:"Whole group, flights and stays included. Optional, and it stays private.",
    opts:[["💸","Under ₹1 lakh"],["💰","₹1 to 3 lakh"],["💎","₹3 to 5 lakh"],["🥂","₹5 to 10 lakh"],["🛥️","₹10 lakh or more"],["🌐","Paid in another currency or unsure"],["🏢","Employer paid, amount unknown"],["🤐","Prefer not to say"]]},
 
-  // ---- S2 pre-flight
+  // ---- S2 pre-flight: information gaps, things they arranged, and changes after confirmation
   {id:"pre_issue", stage:"s2", type:"chips", title:"Between booking and take-off, was anything missing, unclear or late?",
-   sub:"Pick everything that tripped you up before you left.",
-   opts:[["🛂","Visa or entry rules"],["🏨","Hotel confirmation or details"],["🚐","Airport pickup details"],["✈️","Flight changes or new timings"],["📄","Final itinerary or vouchers"],["🛡️","Insurance documents"],["💱","Forex or payment info"],["📶","SIM, eSIM or roaming"],["🎟️","Tour or activity tickets"],["🌦️","What to pack or local conditions"],["✅","None"],["🤔","Can't recall"]],
-   exclusive:NOISSUE},
-  {id:"pre_impact", stage:"s2", type:"scale", title:"How much did that shake up your preparation?",
+   sub:"Pick everything that applies, or None.",
+   opts:[["🛂","Visa or entry rules"],["🏨","Hotel confirmation or details"],["🚐","Airport pickup details"],["✈️","Flight changes or new timings"],["📄","Final itinerary or vouchers"],["🛡️","Insurance documents"],["💱","Forex or payment info"],["📶","SIM, eSIM or roaming"],["🎟️","Tour or activity tickets"],["🌦️","What to pack or local conditions"],["➕","Something else"],["✅","None"],["🤔","Can't recall"]],
+   exclusive:NOISSUE, other:{when:"Something else", ph:"What was missing, unclear or late?"}},
+  {id:"pre_impact", stage:"s2", type:"scale", title:"How much did that affect your preparation?",
    showIf:a => Array.isArray(a.pre_issue) && !hasAny(a.pre_issue, NOISSUE),
    opts:[["😌","Barely"],["🙂","A little"],["😐","Some scrambling"],["😣","A lot"],["🤯","Nearly derailed it"]],
-   story:{title:"Got a story? Tap a starter", hint:"Optional. One or two lines is plenty.", starters:STORY.pre}},
-  {id:"pre_sorted", stage:"s2", type:"chips", title:"After booking, which of these did you sort out for the trip?",
-   sub:"Anything you arranged between booking and landing.",
-   opts:[["💱","Forex card or cash"],["📶","eSIM or roaming pack"],["🛡️","Travel or medical insurance"],["🛂","Visa"],["🚘","Airport transfers"],["🛋️","Lounge access"],["⬆️","Seat or cabin upgrade"],["🍽️","Restaurant reservations"],["🎟️","Tours and experiences"],["🚗","Self-drive car hire"],["📱","Local apps like Grab, Uber or Bolt"],["🙅","None of these"]],
-   exclusive:["None of these"]},
-  {id:"pre_pain", stage:"s2", type:"single", title:"Which of those was the biggest hassle to sort?",
-   showIf:a => Array.isArray(a.pre_sorted) && a.pre_sorted.length >= 2 && !has(a.pre_sorted,"None of these"),
+   story:{title:"Want to tell us what happened?", hint:"Optional. One or two lines is plenty.", prompts:PROMPTS.incident}},
+  {id:"pre_sorted", stage:"s2", type:"chips", title:"After booking, which of these did you arrange yourself?",
+   sub:"Only things you personally sorted, not your agent or employer.",
+   opts:[["💱","Forex card or cash"],["📶","eSIM or roaming pack"],["🛡️","Travel or medical insurance"],["🛂","Visa"],["🚘","Airport transfers"],["🛋️","Lounge access"],["⬆️","Seat or cabin upgrade"],["🍽️","Restaurant reservations"],["🎟️","Tours and experiences"],["🚗","Self-drive car hire"],["📱","Local apps like Grab, Uber or Bolt"],["🙅","None of these"],["➕","Something else"],["🤝","Someone else sorted all of it"]],
+   exclusive:["None of these", "Someone else sorted all of it"], other:{when:"Something else", ph:"What else did you arrange?"}},
+  {id:"pre_pain", stage:"s2", type:"single", title:"Which of those was the biggest hassle to sort?", dynFrom:"pre_sorted",
+   showIf:a => Array.isArray(a.pre_sorted) && a.pre_sorted.filter(x => x !== "Something else").length >= 2 && !hasAny(a.pre_sorted, ["None of these", "Someone else sorted all of it"]),
    dyn:a => {
      const src = Q.find(q => q.id === "pre_sorted").opts;
-     return src.filter(o => has(a.pre_sorted, o[1])).concat([["😎","Honestly, none were a hassle"]]);
-   }},
+     return src.filter(o => has(a.pre_sorted, o[1]) && o[1] !== "Something else").concat([["😎","Honestly, none were a hassle"]]);
+   },
+   story:{title:"What made it a hassle?", hint:"Optional. And what did you do instead?", prompts:PROMPTS.hassle}},
+  {id:"amend", stage:"s2", type:"chips", title:"After the booking was confirmed, did you ask to change anything?",
+   sub:"Pick everything you asked to change, or No.",
+   opts:[["✈️","Flights or dates"],["🏨","Hotel or room"],["🚐","Transfers"],["🎟️","Tours or activities"],["👥","Who was travelling, or names"],["🍽️","Meals or special requests"],["➕","Something else"],["🙅","No, nothing changed"],["🤔","Can't recall"]],
+   exclusive:["No, nothing changed", "Can't recall"], other:{when:"Something else", ph:"What did you ask to change?"}},
+  {id:"amend_outcome", stage:"s2", type:"single", title:"How did the change go?",
+   showIf:a => amended(a),
+   opts:[["⚡","Done quickly, no fuss"],["🔁","Done, but I had to chase"],["💸","Done, with an extra charge"],["⛔","Couldn't be changed"],["⏳","Still pending"],["🤔","Can't recall"]],
+   story:{title:"Want to tell us how it went?", hint:"Optional.", prompts:PROMPTS.change}},
+  {id:"amend_approver", stage:"s2", type:"single", title:"Who had to approve the change or any extra cost?",
+   showIf:a => amended(a) && CORPORATE(a),
+   opts:[["🙋","I decided myself"],["👔","My manager"],["🏛️","Company travel desk or policy"],["🏢","The travel company or supplier"],["🤷","Not sure"]]},
 
-  // ---- S3 on the ground
-  {id:"trip_issue", stage:"s3", type:"multi", title:"During the trip, what were the headaches?",
-   sub:"Pick all that apply. A trip with zero drama is just as useful to us.",
-   exclusive:["No inconvenience at all", "Can't recall"],
+  // ---- S3 on the ground: what actually happened, the impact, and the recovery
+  {id:"trip_issue", stage:"s3", type:"multi", title:"On this trip, was there an inconvenience or problem that affected you?",
+   sub:"Pick all that happened. No problems is just as useful to us.",
+   exclusive:NO_TRIP_ISSUE,
    opts:[["⏰","Flight delay or cancellation"],["🧳","Lost or delayed baggage"],["🏨","Hotel not as promised"],["🚐","Transfer late or didn't show"],["💳","Payment or forex trouble"],["📶","No data or connectivity"],["🗣️","Language barrier"],["🤒","Health or safety scare"],["👥","Group coordination chaos"],["🧾","Splitting bills"],["🍽️","Couldn't get bookings for food or activities"],["🌀","Something else"],["🎉","No inconvenience at all"],["🤔","Can't recall"]],
    other:{when:"Something else", ph:"What went wrong?"}},
-  {id:"trip_hit", stage:"s3", type:"chips", title:"What did it cost you?", sub:"Pick all that took a hit.",
-   showIf:a => issueYes(a),
+  {id:"trip_worst", stage:"s3", type:"single", title:"Which one affected you most?", dynFrom:"trip_issue",
+   sub:"The next few questions are about this one.",
+   showIf:a => tripIssues(a).length >= 2,
+   dyn:a => Q.find(q => q.id === "trip_issue").opts.filter(o => tripIssues(a).includes(o[1]))},
+  {id:"trip_hit", stage:"s3", type:"chips", title:"What did it cost you?", sub:"For the main problem. Pick all that took a hit.",
+   showIf:a => tripIssues(a).length > 0,
    opts:[["⏳","Time"],["💸","Money"],["🗓️","Plans"],["🛋️","Comfort"],["😤","Peace of mind"]]},
-  {id:"trip_sev", stage:"s3", type:"scale", title:"How bad was the worst of it, honestly?",
-   showIf:a => issueYes(a),
+  {id:"trip_time", stage:"s3", type:"single", title:"Roughly how much time did you lose?",
+   showIf:a => tripIssues(a).length > 0 && has(a.trip_hit, "Time"),
+   opts:[["⏱️","Under an hour"],["🕐","1 to 3 hours"],["🕒","3 to 6 hours"],["🌗","Most of a day"],["📅","More than a day"],["🤷","Not sure"]]},
+  {id:"trip_money", stage:"s3", type:"single", title:"Roughly how much extra did it cost?",
+   sub:"For your whole group, in rupees or the equivalent.",
+   showIf:a => tripIssues(a).length > 0 && has(a.trip_hit, "Money"),
+   opts:[["🪙","Under ₹5,000"],["💵","₹5,000 to 20,000"],["💰","₹20,000 to 50,000"],["💎","₹50,000 or more"],["🤷","Not sure"]]},
+  {id:"trip_sev", stage:"s3", type:"scale", title:"How much did it affect the trip?",
+   showIf:a => tripIssues(a).length > 0,
    opts:[["🙃","Mild annoyance"],["😕","Irritating"],["😠","Really frustrating"],["😫","Ruined a day"],["💀","Ruined the trip"]],
-   story:{title:"Tell it like a story", hint:"Optional. What happened and what it did to your plans.", starters:STORY.trip}},
-  {id:"trip_contact", stage:"s3", type:"chips", title:"Who did you reach out to?",
-   showIf:a => issueYes(a),
-   opts:[["📱","Booking app support"],["🤝","Travel agent"],["🏨","Hotel staff"],["✈️","Airline"],["🚖","Driver or transfer company"],["🏛️","Company travel desk"],["🙋","Friends or family"],["🧘","Nobody, I sorted it myself"]],
-   exclusive:["Nobody, I sorted it myself"]},
-  {id:"trip_followups", stage:"s3", type:"stepper", title:"How many times did you have to follow up?", min:0, max:30, def:1, icon:"📞",
-   showIf:a => issueYes(a) && Array.isArray(a.trip_contact) && !has(a.trip_contact,"Nobody, I sorted it myself")},
+   story:{title:"Tell us what happened", hint:"Optional, but this helps us most.", prompts:PROMPTS.incident}},
+  {id:"trip_contact", stage:"s3", type:"chips", title:"Who did you reach out to for help?",
+   showIf:a => tripIssues(a).length > 0,
+   opts:[["📱","Booking app support"],["🤝","Travel agent"],["🏨","Hotel staff"],["✈️","Airline"],["🚖","Driver or transfer company"],["🏛️","Company travel desk"],["🙋","Friends or family"],["🧘","Nobody, I sorted it myself"],["🙅","I didn't try to get help"],["📵","I tried but couldn't reach anyone"],["➕","Someone else"]],
+   exclusive:NO_HELP, other:{when:"Someone else", ph:"Who did you contact?"}},
+  {id:"trip_ack", stage:"s3", type:"single", title:"After you first reached out, how long until someone responded?",
+   showIf:a => tripIssues(a).length > 0 && contacted(a),
+   opts:[["⚡","Within 15 minutes"],["⏱️","15 to 60 minutes"],["🕐","1 to 4 hours"],["🌗","Later that day"],["📅","Next day or later"],["🔇","Nobody responded"],["🤔","Can't recall"]]},
+  {id:"trip_followups", stage:"s3", type:"stepper", title:"After that first contact, how many times did you have to follow up?",
+   sub:"Count reminders and chasers, not the first message.", min:0, max:30, icon:"📞",
+   quick:[[0, "None, once was enough"], ["Can't recall", "Can't recall"]],
+   showIf:a => tripIssues(a).length > 0 && contacted(a)},
   {id:"trip_resolved", stage:"s3", type:"single", title:"Did it get resolved?",
-   showIf:a => issueYes(a),
-   opts:[["✅","Yes, fully"],["🌓","Partly"],["❌","No"],["🏳️","I gave up chasing"]]},
+   showIf:a => tripIssues(a).length > 0,
+   opts:[["✅","Yes, fully"],["🌓","Partly"],["❌","No"],["🏳️","I gave up chasing"],["⏳","Still pending"],["🤔","Can't recall"]]},
+  {id:"trip_fix_time", stage:"s3", type:"single", title:"How long until it was actually sorted?",
+   showIf:a => tripIssues(a).length > 0 && ["Yes, fully", "Partly"].includes(a.trip_resolved),
+   opts:[["⚡","Within an hour"],["🌗","Same day"],["📅","1 to 3 days"],["🗓️","Longer than 3 days"],["🤔","Can't recall"]]},
+  {id:"offline", stage:"s3", type:"single", title:"Was there a moment you needed trip documents or help but couldn't get online?",
+   opts:[["📵","Yes"],["📶","No"],["🤔","Can't recall"]]},
+  {id:"offline_what", stage:"s3", type:"chips", title:"What did you do?",
+   showIf:a => a.offline === "Yes",
+   opts:[["📸","Used screenshots or saved files"],["🖨️","Used printed copies"],["🙋","Asked staff or locals"],["📡","Found Wi-Fi"],["⏳","Waited until I was back online"],["❌","Couldn't get what I needed"],["➕","Something else"]],
+   other:{when:"Something else", ph:"What did you do?"}},
   {id:"delight_who", stage:"s3", type:"single", title:"Who made you feel looked after on this trip?",
-   sub:"Think of the moment someone saved you effort.",
-   opts:[["🤝","Agent or travel company"],["🏨","Hotel"],["🚖","Driver"],["✈️","Airline"],["📱","An app"],["🧑‍🤝‍🧑","A local or a stranger"],["🙅","Nobody stood out"]]},
+   sub:"Think of a moment someone saved you effort.",
+   opts:[["🤝","Agent or travel company"],["🏨","Hotel"],["🚖","Driver"],["✈️","Airline"],["📱","An app"],["🧑‍🤝‍🧑","A local or a stranger"],["🏛️","Company coordinator or travel desk"],["➕","Someone else"],["🙅","Nobody stood out"]],
+   other:{when:"Someone else", ph:"Who was it?"}},
   {id:"delight_what", stage:"s3", type:"chips", title:"What did they do that helped?",
    showIf:a => a.delight_who && a.delight_who !== "Nobody stood out",
-   opts:[["🔔","Updated me before I had to ask"],["🛠️","Fixed a problem without me chasing"],["⬆️","Gave an upgrade or extra"],["⏰","Waited for a late arrival"],["🗺️","Shared a great local tip"],["🎂","Celebrated an occasion"],["🧳","Handled bags or logistics"],["🗣️","Spoke my language"]],
-   story:{title:"Paint the moment", hint:"Optional. What did they do, and why did it matter?", starters:STORY.joy}},
+   opts:[["🔔","Updated me before I had to ask"],["🛠️","Fixed a problem without me chasing"],["⬆️","Gave an upgrade or extra"],["⏰","Waited for a late arrival"],["🗺️","Shared a great local tip"],["🎂","Celebrated an occasion"],["🧳","Handled bags or logistics"],["🗣️","Spoke my language"],["➕","Something else"]],
+   other:{when:"Something else", ph:"What did they do?"},
+   story:{title:"Why did it matter?", hint:"Optional.", prompts:PROMPTS.helped}},
 
-  // ---- S4 travel style
-  {id:"tot", stage:"s4", type:"tot", title:"Quick-fire: this or that?", sub:"Go with your gut. Tap one side.",
+  // ---- S4 after the trip: real behaviour, not intentions
+  {id:"group_friction", stage:"s4", type:"chips", title:"On this trip, did coordinating with your group cause a problem?",
+   showIf:a => Array.isArray(a.companions) && !has(a.companions,"I travelled alone"),
+   opts:[["🗳️","Deciding what to do"],["💸","Who owes what"],["📍","Splitting up and meeting again"],["📋","Who's booking what"],["🐢","Everyone moves at a different pace"],["➕","Something else"],["😇","Nothing, we're in sync"]],
+   exclusive:["Nothing, we're in sync"], other:{when:"Something else", ph:"What caused friction?"}},
+  {id:"extras_bought", stage:"s4", type:"chips", title:"After booking, did you actually buy, or try to buy, any extras?",
+   sub:"Only things that happened on this trip.",
+   opts:[["🚘","Airport transfer"],["🛋️","Lounge access"],["⬆️","Seat or cabin upgrade"],["🎟️","Tours or activities"],["🎂","Special occasion setup"],["🛡️","Travel insurance"],["🍽️","Restaurant bookings"],["📶","SIM or eSIM"],["⛔","Tried to buy, but couldn't"],["➕","Something else"],["🙅","None"]],
+   exclusive:["None"], other:{when:"Something else", ph:"What did you buy?"}},
+  {id:"extras_who", stage:"s4", type:"single", title:"Who decided on and paid for those extras?",
+   showIf:a => Array.isArray(a.extras_bought) && a.extras_bought.some(x => !["None", "Tried to buy, but couldn't"].includes(x)),
+   opts:[["🙋","I did"],["👥","Someone else in my group"],["🏢","My employer"],["⚖️","A mix"]]},
+  {id:"after_actions", stage:"s4", type:"chips", title:"Since the trip, have you done any of these?",
+   opts:[["📣","Recommended the travel company or agent to someone"],["🔁","Booked with them again"],["⭐","Left a review or rating"],["💭","Wanted to give feedback but didn't or couldn't"],["🙅","None of these"],["🧭","Not applicable, I booked it myself"]],
+   exclusive:["None of these", "Not applicable, I booked it myself"]},
+
+  // ---- S5 bonus round: optional concept test, analysed separately from what actually happened
+  {id:"bonus_optin", stage:"s5", type:"single", title:"Bonus round: 2 minutes on app ideas?",
+   sub:"Totally optional. These questions are about ideas, not your trip, and we analyse them separately.",
+   opts:[["🚀","Yes, show me"],["⏭️","Skip to the end"]]},
+  {id:"tot", stage:"s5", type:"tot", title:"Quick-fire: this or that?", sub:"Ideas, not your trip. Go with your gut.",
+   showIf:bonusYes,
    pairs:[
      [["⚡","Direct flight, higher fare"],["💰","Cheaper fare, longer layover"]],
      [["🏛️","Five-star polish"],["📸","Verified real photos and spotless hygiene"]],
@@ -663,50 +748,45 @@ const Q = [
      [["🗓️","Every hour planned"],["🎲","Room to wander"]],
      [["🤖","AI acts, then tells me"],["🙋","Ask me before every action"]]
    ]},
-  {id:"layover", stage:"s4", type:"slider", title:"What's the longest layover you'd take to save money?", min:0, max:12},
-  {id:"group_friction", stage:"s4", type:"chips", title:"When you travel with others, what causes the most friction?",
-   showIf:a => Array.isArray(a.companions) && !has(a.companions,"I travelled alone"),
-   opts:[["🗳️","Deciding what to do"],["💸","Who owes what"],["📍","Splitting up and meeting again"],["📋","Who's booking what"],["🐢","Everyone moves at a different pace"],["😇","Nothing, we're in sync"]],
-   exclusive:["Nothing, we're in sync"]},
-  {id:"addons", stage:"s4", type:"chips", title:"After booking, which extras would you happily pay for?",
+  {id:"layover", stage:"s5", type:"slider", title:"What's the longest layover you'd take to save money?", min:0, max:12,
+   sub:"Drag the plane to your answer.", showIf:bonusYes},
+  {id:"addons", stage:"s5", type:"chips", title:"Which of these extras would appeal to you on a future trip?",
+   sub:"An idea check, not a purchase.", showIf:bonusYes,
    opts:[["🛋️","Lounge access"],["⬆️","Seat or cabin upgrade"],["🚘","Luxury airport transfer"],["🎂","Anniversary cake or surprise setup"],["🕯️","Candlelight dinner"],["💼","Boardroom or workspace access"],["🧖","Spa or wellness booking"],["🎟️","Skip-the-line experiences"],["📸","Private photographer"],["🛡️","Premium insurance cover"],["🙅","None, thanks"]],
    exclusive:["None, thanks"]},
-  {id:"upsell_timing", stage:"s4", type:"single", title:"When does an offer feel helpful instead of pushy?",
+  {id:"upsell_timing", stage:"s5", type:"single", title:"When does an offer feel helpful instead of pushy?", showIf:bonusYes,
    opts:[["🛒","Right at checkout"],["📅","About a week before I fly"],["🛫","On the way, at the airport"],["🛬","Once I land"],["📍","Only when it fits where I am right then"],["🚫","Never, don't sell to me"]]},
-
-  // ---- S5 co-pilot
-  {id:"features_top3", stage:"s5", type:"rank", pick:3, title:"After you book, what should the app do for you? Pick your top 3, in order.",
-   sub:"Tap in order of importance. Tap again to undo.",
-   opts:[["🛂","Visa and document checklist with reminders"],["⚠️","Live disruption alerts with instant rebooking"],["💱","Best-rate forex and card tips"],["📶","One-tap eSIM setup"],["🛡️","Travel, medical and self-drive insurance"],["🚖","Guide to local ride apps like Grab, Uber and Bolt"],["🍽️","An AI that calls restaurants and books tables"],["👥","A group chat with an AI trip admin"],["🧾","Built-in bill splitting"],["📍","Meet-up spots when the group splits up"],["🗺️","A day plan that adapts to weather and delays"],["🛎️","24/7 human concierge on WhatsApp"],["🏷️","Lounge, upgrade and transfer deals"]]},
-  {id:"disruption_mode", stage:"s5", type:"single", title:"Your flight gets cancelled at midnight. What should the app do?",
+  {id:"features_top3", stage:"s5", type:"rank", pick:3, title:"Which of these app ideas appeal to you? Pick up to 3, in order.",
+   sub:"Tap in order of appeal. Tap again to undo. None or Not sure is fine.", showIf:bonusYes,
+   opts:[["🛂","Visa and document checklist with reminders"],["⚠️","Live disruption alerts with rebooking help"],["💱","Forex and card tips"],["📶","One-tap eSIM setup"],["🛡️","Travel, medical and self-drive insurance"],["🚖","Guide to local ride apps like Grab, Uber and Bolt"],["🍽️","An AI that calls restaurants and books tables"],["👥","A group chat with an AI trip admin"],["🧾","Built-in bill splitting"],["📍","Meet-up spots when the group splits up"],["🗺️","A day plan that adapts to weather and delays"],["🛎️","24/7 human concierge on WhatsApp"],["🏷️","Lounge, upgrade and transfer deals"],["🙅","None of these appeal"],["🤷","Not sure"]],
+   exclusive:["None of these appeal", "Not sure"]},
+  {id:"disruption_mode", stage:"s5", type:"chips", title:"Imagine your flight is cancelled at midnight. What would you want an app to do?",
+   sub:"Pick any that apply.", showIf:bonusYes,
    opts:[["🔔","Just alert me fast"],["🧾","Show my options, I'll choose"],["🤖","Rebook within my rules, then tell me"],["☎️","Connect me to a human right away"]]},
-  {id:"ai_tasks", stage:"s5", type:"chips", title:"Which jobs would you let an AI assistant do without asking you first?",
+  {id:"ai_tasks", stage:"s5", type:"chips", title:"Which jobs would you be comfortable letting an AI assistant do without asking first?",
+   sub:"A comfort check, not permission.", showIf:bonusYes,
    opts:[["📡","Track my flights"],["🗺️","Build my itinerary"],["📞","Call and book restaurant tables"],["🗳️","Run polls in the group chat"],["📋","Divide trip tasks in the group"],["🧾","Track and split expenses"],["📍","Suggest where to meet"],["🔁","Rebook a cancelled flight"],["🛒","Buy small add-ons under ₹5,000"],["🙅","None, I want to approve everything"]],
    exclusive:["None, I want to approve everything"]},
-  {id:"support_pref", stage:"s5", type:"single", title:"Something goes wrong abroad. How do you want help?",
+  {id:"support_pref", stage:"s5", type:"single", title:"If something went wrong abroad, how would you want help?", showIf:bonusYes,
    opts:[["🤖","AI chat, instant"],["💬","Chat with a human"],["📞","A phone call"],["🔀","AI first, human when I ask"],["🟢","WhatsApp with a real person"]]},
-  {id:"data_share", stage:"s5", type:"single", title:"To get proactive help, how much would you share?",
-   sub:"Passport details, calendar, live location.",
-   opts:[["🔓","All of it, make it seamless"],["🔐","Some of it, case by case"],["🛂","Only passport details"],["🚫","None of it"]]},
-  {id:"channel", stage:"s5", type:"chips", max:2, title:"Where should trip updates reach you? Pick up to 2.",
+  {id:"channel", stage:"s5", type:"chips", max:2, title:"Where should trip updates reach you? Pick up to 2.", showIf:bonusYes,
    opts:[["💬","WhatsApp"],["🔔","App notifications"],["✉️","Email"],["📨","SMS"],["📞","A call, for anything urgent"]]},
-  {id:"msg_freq", stage:"s5", type:"single", title:"Before the trip, how many non-urgent messages a week is fine?",
-   opts:[["🤫","Zero, only urgent stuff"],["☝️","One"],["✌️","2 to 3"],["📬","4 or more, keep me posted"]]},
-  {id:"concierge_pay", stage:"s5", type:"single", title:"Would you pay for a premium concierge that handles everything after booking?",
-   opts:[["🙅","No, it should be free"],["🪙","Up to ₹999 a trip"],["💳","₹1,000 to ₹2,999 a trip"],["💎","₹3,000 or more a trip"],["🔁","Yes, as an annual membership"]]},
+  {id:"concierge_pay", stage:"s5", type:"single", title:"Would a paid concierge that handles everything after booking interest you?",
+   sub:"A rough reaction to an idea, not a purchase.", showIf:bonusYes,
+   opts:[["🙅","No, it should be free"],["🪙","Up to ₹999 a trip"],["💳","₹1,000 to ₹2,999 a trip"],["💎","₹3,000 or more a trip"],["🔁","Yes, as an annual membership"],["🤷","Not sure"],["🏢","It wouldn't be my decision"]]},
 
-  // ---- S6 final call
+  // ---- S6 final call: optional interview recruitment
   {id:"followup", stage:"s6", type:"single", title:"Up for a 15-minute chat about this trip?",
-   sub:"Optional. We'd love the full story. We only ask for contact details if you say yes.",
+   sub:"Optional. Saying yes only lets us contact you to schedule this chat. No marketing, and we'll ask before recording.",
    opts:[["☕","Yes, happy to chat"],["🙅","Not this time"]]},
   {id:"contact", stage:"s6", type:"contact", title:"How do we reach you?",
    sub:"We'll use your number only for this research follow-up and message you to confirm a time before calling.",
    showIf:a => a.followup === "Yes, happy to chat"},
   {id:"slots", stage:"s6", type:"slots", title:"Pick two times that suit you",
-   sub:"These are preferences, not bookings. No preparation needed, and we'll ask before recording.",
+   sub:"These are preferences, not bookings. We'll confirm a time with you first.",
    showIf:a => a.followup === "Yes, happy to chat"}
 ];
-function issueYes(a){ return Array.isArray(a.trip_issue) && a.trip_issue.some(x => !["No inconvenience at all","Can't recall"].includes(x)); }
+function issueYes(a){ return tripIssues(a).length > 0; }
 
 const CHEERS = ["You're flying through this ✈️","Smooth landing 🛬","First-class answers 🥂","Turbulence-free 🌤️","Window seat energy 🪟","Upgrade unlocked ⬆️","That's a passport-worthy answer 🛂","Jet-setter pace 🚀","Fasten your seatbelt, nearly there 💺"];
 
@@ -719,11 +799,16 @@ const SOURCE = (() => {
   if (u) return u.toLowerCase().slice(0, 40);
   try { return document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, "") : "direct"; } catch (e) { return "direct"; }
 })();
+// Questionnaire version: stored with every record so answers from different versions are never silently mixed.
+// v1 = original questions (19 Nov 2026), v2 = revised after the research audit (20 Nov 2026).
+const QV = "2";
+// Add ?test=1 to the link for a clearly labelled test record. The dashboard counts these separately and leaves them out of results.
+const TEST = new URLSearchParams(location.search).has("test");
 let sid = null, viewT = 0;
-const newSid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12));
+const newSid = () => (TEST ? "test-" : "") + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12));
 function send(type, extra = {}){
   if (!SHEETS_URL || !sid) return Promise.resolve(false);
-  const body = JSON.stringify({v:1, type, sid, device:DEVICE, src:SOURCE, ...extra});
+  const body = JSON.stringify({v:1, qv:QV, type, sid, device:DEVICE, src:SOURCE, ...extra});
   // text/plain keeps this a "simple" request, so the browser skips the CORS preflight Apps Script can't answer.
   return fetch(SHEETS_URL, {method:"POST", mode:"no-cors", keepalive: body.length < 60000, headers:{"Content-Type":"text/plain;charset=utf-8"}, body})
     .then(() => true, () => false);
@@ -731,7 +816,7 @@ function send(type, extra = {}){
 const short = v => Array.isArray(v) ? v.join(" | ") : (v == null ? "" : String(v));
 
 /* ================= state ================= */
-const LS = "tripDebrief.v2"; // v2: name question added at the start, so saved positions from v1 no longer line up
+const LS = "tripDebrief.v3"; // bumped whenever questions change, so saved positions from an older version are never reused
 let A = {}, hist = [], cur = -1, miles = 0, earned = {}, stamped = {}, answeredInStage = 0;
 const $ = (s, r = document) => r.querySelector(s);
 const main = $("#main");
@@ -955,7 +1040,7 @@ function updatePanel(stageIdx, p){
   });
   $("#pnFill").style.transform = `scaleY(${Math.max(0, Math.min(1, p))})`;
   const left = cur >= 0 ? Q.slice(cur).filter(visible).length : Q.filter(visible).length;
-  $("#pnEta").textContent = "~" + Math.max(1, Math.round(left * 13 / 60)) + " min"; // ~13 s a question matches the "~6 min" promise
+  $("#pnEta").textContent = "~" + Math.max(1, Math.round(left * 13 / 60)) + " min"; // rough guide (~13 s a question), not a measured completion time
   $("#pnAns").textContent = String(Object.keys(earned).length);
 }
 
@@ -1156,14 +1241,12 @@ function otherBox(q, body){
 function storyBox(q, body){
   if (!q.story) return;
   const key = q.id + "_story";
-  const ta = h("textarea", {class:"field", maxlength:"1200", placeholder:"Type here, or tap a starter above…", "aria-label":"Your story (optional)"});
+  const ta = h("textarea", {class:"field", maxlength:"1200", placeholder:"Write a line or two…", "aria-label":q.story.title + " (optional)"});
   ta.value = A[key] || "";
   ta.addEventListener("input", () => A[key] = ta.value);
-  const st = h("div", {class:"starters"}, q.story.starters.map(s => h("button", {class:"starter", type:"button", onclick:() => {
-    ta.value = (ta.value ? ta.value.trimEnd() + " " : "") + s.replace(/…$/, " ");
-    A[key] = ta.value; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
-  }}, s)));
-  body.append(h("div", {class:"story"}, h("h3", {}, em("✍️", "", true), q.story.title), h("p", {}, q.story.hint), st, ta));
+  // prompts guide the answer; they are never inserted, so a story is always the traveller's own words
+  const pr = h("ol", {class:"prompts", "aria-label":"Things you could cover"}, q.story.prompts.map(p => h("li", {}, p)));
+  body.append(h("div", {class:"story"}, h("h3", {}, em("✍️", "", true), q.story.title), h("p", {}, q.story.hint), pr, ta));
 }
 
 const RENDER = {
@@ -1192,6 +1275,7 @@ const RENDER = {
     opts.forEach((o, idx) => grid.append(tile(o, idx, "radio", A[q.id] === o[1], e => pick(o[1], e.currentTarget))));
     body.append(grid);
     const ob = otherBox(q, body);
+    storyBox(q, body);
     const syncOther = () => { if (ob){ const on = A[q.id] === q.other.when; ob.wrap.classList.toggle("on", on); return on; } return false; };
     syncOther();
     function pick(v, el){
@@ -1200,7 +1284,7 @@ const RENDER = {
       bounce(el);
       refresh();
       if (syncOther()){ ob.inp.focus(); return; }
-      if (nextIdx(cur) === -1) return; // never auto-submit; last screen waits for the button
+      if (q.story || nextIdx(cur) === -1) return; // stay so they can add a story; never auto-submit
       setTimeout(() => { if (Q[cur] === q && A[q.id] === v) next(); }, 420);
     }
     grid.querySelector(".opt").setAttribute("data-autofocus", "");
@@ -1279,30 +1363,37 @@ const RENDER = {
   },
 
   stepper(q, body){
-    if (A[q.id] == null) A[q.id] = q.def;
-    const out = h("output", {"aria-live":"polite"}, String(A[q.id]));
+    // No prefilled number: an untouched default must never look like an answer.
+    const num = () => typeof A[q.id] === "number" ? A[q.id] : null;
+    const out = h("output", {"aria-live":"polite"});
     const crowd = h("div", {class:"crowd", "aria-hidden":"true"});
     const people = ["🧑","👩","👨","🧔","👱‍♀️","🧑‍🦱","👩‍🦰","🧓","👦","👧"];
+    const quick = q.quick ? h("div", {class:"chips quick", role:"group", "aria-label":"Or choose"}) : null;
     const draw = () => {
-      out.textContent = A[q.id] + (A[q.id] >= q.max ? "+" : "");
+      const n0 = num();
+      out.textContent = n0 == null ? (A[q.id] == null ? "–" : "?") : n0 + (n0 >= q.max ? "+" : "");
       if (!reduced){ out.classList.remove("roll"); void out.offsetWidth; out.classList.add("roll"); }
-      // add or remove people one at a time so only the newcomer hops in
       crowd.querySelectorAll(".none,.more").forEach(x => x.remove());
-      const n = Math.min(A[q.id], 24);
-      let kids = crowd.querySelectorAll(".em");
+      const n = n0 == null ? 0 : Math.min(n0, 24);
+      const kids = crowd.querySelectorAll(".em");
       for (let k = kids.length - 1; k >= n; k--) kids[k].remove();
       for (let k = crowd.querySelectorAll(".em").length; k < n; k++) crowd.append(em(q.icon || people[k % people.length]));
-      if (A[q.id] > 24) crowd.append(h("span", {class:"more"}, " …"));
-      if (q.icon && A[q.id] === 0) crowd.append(h("span", {class:"none"}, em("🙌", "", true), "None needed"));
+      if (n0 > 24) crowd.append(h("span", {class:"more"}, " …"));
+      if (q.icon && n0 === 0) crowd.append(h("span", {class:"none"}, em("🙌", "", true), "None needed"));
       crowd.querySelectorAll(".none [data-live]").forEach(x => playEm(x));
+      if (quick) quick.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(A[q.id] != null && String(A[q.id]) === c.dataset.v)));
       refresh();
     };
     const set = v => { A[q.id] = Math.max(q.min, Math.min(q.max, v)); draw(); };
-    const minus = h("button", {type:"button", "aria-label":"Decrease", onclick:() => set(A[q.id] - 1)}, "−");
-    const plus  = h("button", {type:"button", "aria-label":"Increase", onclick:() => set(A[q.id] + 1), "data-autofocus":""}, "+");
+    const step = d => set(num() == null ? q.min : num() + d);
+    const minus = h("button", {type:"button", "aria-label":"Decrease", onclick:() => step(-1)}, "−");
+    const plus  = h("button", {type:"button", "aria-label":"Increase", onclick:() => step(1), "data-autofocus":""}, "+");
+    if (quick) q.quick.forEach(([v, label]) => { const b = h("button", {class:"chip", type:"button", "data-v":String(v), "aria-pressed":"false", onclick:() => { A[q.id] = v; draw(); bounce(b); }}, label); quick.append(b); });
     body.append(h("div", {class:"stepper"}, minus, out, plus), crowd);
+    if (quick) body.append(quick);
     draw();
-    return {valid: () => A[q.id] != null, key: k => { if (k === "ARROWUP" || k === "ARROWRIGHT" || k === "+") set(A[q.id] + 1); if (k === "ARROWDOWN" || k === "ARROWLEFT" || k === "-") set(A[q.id] - 1); }};
+    return {valid: () => A[q.id] != null, why: () => "Tap + to set the number" + (q.quick ? ", or pick an option below." : "."),
+      key: k => { if (k === "ARROWUP" || k === "ARROWRIGHT" || k === "+") step(1); if (k === "ARROWDOWN" || k === "ARROWLEFT" || k === "-") step(-1); }};
   },
 
   scale(q, body){
@@ -1323,22 +1414,26 @@ const RENDER = {
   },
 
   slider(q, body){
-    if (A[q.id] == null) A[q.id] = 3;
+    // Counts only once moved: an untouched default is not a preference.
+    const touched = () => typeof A[q.id] === "number";
     const label = v => v === 0 ? ["⚡","Direct flights only"] : v <= 2 ? ["☕","A quick connection"] : v <= 5 ? ["🛋️","Some lounge time"] : v <= 8 ? ["🏙️","Enough for a layover city tour"] : ["🌆","Basically a bonus mini-trip"];
     const big = h("span", {class:"big"}), tag = h("span", {class:"tag"});
-    const r = h("input", {type:"range", min:q.min, max:q.max, step:"1", value:A[q.id], "aria-label":"Layover hours", "data-autofocus":""});
+    const r = h("input", {type:"range", min:q.min, max:q.max, step:"1", value: touched() ? A[q.id] : 3, "aria-label":"Layover hours", "data-autofocus":""});
     let lastE = "";
-    const draw = () => {
-      const v = +r.value; A[q.id] = v; big.textContent = v === 0 ? "0h" : v + (v >= q.max ? "h+" : "h");
-      const [e, t] = label(v);
+    const draw = fromUser => {
+      const v = +r.value;
+      if (fromUser) A[q.id] = v;
+      big.textContent = !touched() ? "?" : v === 0 ? "0h" : v + (v >= q.max ? "h+" : "h");
+      const [e, t] = touched() ? label(v) : ["👆", "Drag the plane to answer"];
       if (e !== lastE){ lastE = e; const x = em(e); tag.replaceChildren(x, h("span", {})); playEm(x); if (!reduced) tag.animate([{transform:"scale(.85)"}, {transform:"scale(1.05)"}, {transform:"none"}], {duration:380, easing:"cubic-bezier(.34,1.56,.64,1)"}); }
       tag.lastChild.textContent = t;
-      r.setAttribute("aria-valuetext", `${v} hours, ${t}`); refresh();
+      r.setAttribute("aria-valuetext", touched() ? `${v} hours, ${t}` : "Not answered yet");
+      refresh();
     };
-    r.addEventListener("input", draw);
+    r.addEventListener("input", () => draw(true));
     body.append(h("div", {class:"slider"}, h("div", {class:"read"}, big, tag), r, h("div", {class:"ticks", "aria-hidden":"true"}, h("span", {}, "Direct"), h("span", {}, "6h"), h("span", {}, "12h+"))));
-    draw();
-    return {valid: () => A[q.id] != null};
+    draw(false);
+    return {valid: touched, why: () => "Drag the plane to set your answer."};
   },
 
   tot(q, body){
@@ -1375,35 +1470,40 @@ const RENDER = {
   },
 
   rank(q, body){
+    // Up to q.pick in order; None and Not sure are allowed so nobody has to endorse ideas to finish.
     if (!Array.isArray(A[q.id])) A[q.id] = [];
+    const ex = q.exclusive || [];
     const box = h("div", {class:"opts", role:"group", "aria-labelledby":"qt"});
-    q.opts.forEach((o, idx) => {
+    q.opts.forEach(o => {
       const b = h("button", {class:"opt", type:"button", "data-v":o[1], onclick:() => toggle(o[1], b)},
         h("span", {class:"em", "aria-hidden":"true"}, o[0]), h("span", {class:"lb"}, o[1]), h("span", {class:"rk-slot"}));
       box.append(b);
     });
     body.append(box);
     const counter = h("p", {class:"sub", "aria-live":"polite"}); body.insertBefore(counter, box);
+    const ranked = () => A[q.id].filter(x => !ex.includes(x));
     function sync(){
+      const full = ranked().length >= q.pick, exOn = hasAny(A[q.id], ex);
       box.querySelectorAll(".opt").forEach(b => {
-        const pos = A[q.id].indexOf(b.dataset.v);
-        b.setAttribute("aria-pressed", String(pos > -1));
-        b.classList.toggle("dim", pos === -1 && A[q.id].length >= q.pick);
+        const v = b.dataset.v, pos = ranked().indexOf(v), on = has(A[q.id], v);
+        b.setAttribute("aria-pressed", String(on));
+        b.classList.toggle("dim", !on && ((full && !ex.includes(v)) || exOn));
         const slot = b.querySelector(".rk-slot"); slot.innerHTML = "";
         if (pos > -1) slot.append(h("span", {class:"rk", "aria-label":`Rank ${pos + 1}`}, String(pos + 1)));
       });
-      counter.textContent = A[q.id].length < q.pick ? `${A[q.id].length} of ${q.pick} picked` : "Top 3 locked in 🔒";
+      counter.textContent = exOn ? "Noted, thanks." : full ? "Top 3 locked in 🔒" : `${ranked().length} of up to ${q.pick} picked`;
       refresh();
     }
     function toggle(v, el){
       if (has(A[q.id], v)) A[q.id] = A[q.id].filter(x => x !== v);
-      else if (A[q.id].length < q.pick) A[q.id] = A[q.id].concat(v);
-      else { toast("Only 3. Tap one to swap it out 🔁"); return; }
+      else if (ex.includes(v)) A[q.id] = [v];
+      else if (ranked().length >= q.pick){ toast("Only 3. Tap one to swap it out 🔁"); return; }
+      else A[q.id] = ranked().concat(v);
       sync(); bounce(el);
     }
     sync();
     box.firstElementChild.setAttribute("data-autofocus", "");
-    return {valid: () => A[q.id].length === q.pick};
+    return {valid: () => A[q.id].length > 0, why: () => "Pick up to 3, or None or Not sure."};
   },
 
   contact(q, body){
@@ -1434,9 +1534,12 @@ const RENDER = {
     const days = []; const t = new Date();
     for (let k = 1; k <= 14; k++){ const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + k); days.push(d); }
     const TIMES = ["10:00 AM","12:30 PM","3:00 PM","5:30 PM","7:00 PM","8:30 PM","10:00 PM"];
-    const sel = {1:{d:null, t:null}, 2:{d:null, t:null}};
-    const parse = (n) => { const v = A["slot" + n]; if (!v) return; const [ds, ts] = v.split(", ").length === 3 ? [v.split(", ").slice(0, 2).join(", "), v.split(", ")[2]] : [null, null]; sel[n] = {d:ds, t:ts}; };
+    const OWN = "Another time";
+    const sel = {1:{d:null, t:null, own:false}, 2:{d:null, t:null, own:false}};
+    const parse = (n) => { const v = A["slot" + n]; if (!v) return; const [ds, ts] = v.split(", ").length === 3 ? [v.split(", ").slice(0, 2).join(", "), v.split(", ")[2]] : [null, null]; sel[n] = {d:ds, t:ts, own: !!ts && !TIMES.includes(ts)}; };
     parse(1); parse(2);
+    const to12 = v => { const [H, M] = v.split(":").map(Number); return `${(H % 12) || 12}:${String(M).padStart(2, "0")} ${H < 12 ? "AM" : "PM"}`; };
+    const to24 = v => { const m = /^(\d+):(\d+) (AM|PM)$/.exec(v || ""); if (!m) return ""; let H = +m[1] % 12; if (m[3] === "PM") H += 12; return `${String(H).padStart(2, "0")}:${m[2]}`; };
     const fmt = d => d.toLocaleDateString("en-GB", {weekday:"short", day:"numeric", month:"short", year:"numeric"}).replace(/^(\w+) /, "$1, ");
     function slotEl(n){
       const summary = h("small", {});
@@ -1447,29 +1550,44 @@ const RENDER = {
           h("small", {}, d.toLocaleDateString("en-GB", {weekday:"short"})), h("b", {}, d.getDate()), h("small", {}, d.toLocaleDateString("en-GB", {month:"short"}))));
       });
       const timeBox = h("div", {class:"times", role:"radiogroup", "aria-label":`Choice ${n}: time`});
-      TIMES.forEach(tm => timeBox.append(h("button", {class:"chip", type:"button", role:"radio", "data-v":tm, "aria-pressed":String(sel[n].t === tm), "aria-checked":String(sel[n].t === tm), onclick:() => { sel[n].t = tm; sync(); }}, tm)));
+      TIMES.forEach(tm => timeBox.append(h("button", {class:"chip", type:"button", role:"radio", "data-v":tm, "aria-pressed":String(sel[n].t === tm), "aria-checked":String(sel[n].t === tm), onclick:() => { sel[n].t = tm; sel[n].own = false; sync(); }}, tm)));
+      // none of the presets suit? let them type their own time
+      const own = h("input", {class:"field", type:"time", "aria-label":`Choice ${n}: your own time`});
+      if (sel[n].own) own.value = to24(sel[n].t);
+      const ownWrap = h("div", {class:"other"}, own);
+      own.addEventListener("input", () => { sel[n].t = own.value ? to12(own.value) : null; sync(); });
+      timeBox.append(h("button", {class:"chip", type:"button", role:"radio", "data-v":OWN, onclick:() => { sel[n].own = true; sel[n].t = own.value ? to12(own.value) : null; sync(); own.focus(); }}, em("✍️"), OWN));
       function sync(){
         dayBox.querySelectorAll(".day").forEach(b => { const on = b.dataset.v === sel[n].d; b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-checked", String(on)); });
-        timeBox.querySelectorAll(".chip").forEach(b => { const on = b.dataset.v === sel[n].t; b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-checked", String(on)); });
+        timeBox.querySelectorAll(".chip").forEach(b => { const on = b.dataset.v === OWN ? sel[n].own : !sel[n].own && b.dataset.v === sel[n].t; b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-checked", String(on)); });
+        ownWrap.classList.toggle("on", sel[n].own);
         A["slot" + n] = sel[n].d && sel[n].t ? `${sel[n].d}, ${sel[n].t}` : "";
         summary.textContent = A["slot" + n] ? "✅ " + A["slot" + n] : "Pick a day and a time";
         refresh();
       }
       sync();
-      return h("div", {class:"slot"}, h("h3", {}, h("span", {}, em(n === 1 ? "🥇" : "🥈", "", true), n === 1 ? "First choice" : "Second choice"), summary), dayBox, timeBox);
+      return h("div", {class:"slot"}, h("h3", {}, h("span", {}, em(n === 1 ? "🥇" : "🥈", "", true), n === 1 ? "First choice" : "Second choice"), summary), dayBox, timeBox, ownWrap);
     }
     body.append(slotEl(1), slotEl(2));
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
     const off = (() => { const m = -new Date().getTimezoneOffset(); const s = m >= 0 ? "+" : "-"; const a = Math.abs(m); return `UTC${s}${Math.floor(a / 60)}${a % 60 ? ":" + String(a % 60).padStart(2, "0") : ""}`; })();
-    const ZONES = ["IST, UTC+5:30 (India)","GST, UTC+4 (Dubai)","SGT, UTC+8 (Singapore)","GMT/BST (London)","CET/CEST (Central Europe)","ET (New York)","PT (San Francisco)","AEST/AEDT (Sydney)"];
+    const ZONES = ["IST, UTC+5:30 (India)","GST, UTC+4 (Dubai, Oman)","AST, UTC+3 (Saudi Arabia, Qatar, Kuwait)","ICT, UTC+7 (Bangkok, Vietnam)","SGT, UTC+8 (Singapore, Malaysia)","HKT, UTC+8 (Hong Kong)","JST, UTC+9 (Tokyo)","AEST/AEDT (Sydney)","NZST/NZDT (Auckland)","GMT/BST (London)","CET/CEST (Central Europe)","ET (New York, Toronto)","CT (Chicago)","PT (San Francisco, Vancouver)"];
+    const OTHER_TZ = "Somewhere else (type it)";
     const local = `${tz} (${off})`;
-    const options = (tz === "Asia/Kolkata" || tz === "Asia/Calcutta") ? ZONES : [local, ...ZONES];
+    const options = ((tz === "Asia/Kolkata" || tz === "Asia/Calcutta") ? ZONES : [local, ...ZONES]).concat(OTHER_TZ);
     if (!A.timezone) A.timezone = options[0];
     const s = h("select", {class:"field", id:"tz"}, options.map(z => h("option", {value:z}, z)));
-    s.value = A.timezone; s.addEventListener("change", () => A.timezone = s.value);
-    body.append(h("label", {class:"fl", for:"tz"}, "Time zone for both times ", h("small", {}, "(we guessed it for you)")), s);
-    return {valid: () => !!A.slot1 && !!A.slot2 && A.slot1 !== A.slot2,
-            why: () => A.slot1 && A.slot1 === A.slot2 ? "Pick two different times so we have a backup." : ""};
+    const tzOwn = h("input", {class:"field", type:"text", maxlength:"60", placeholder:"e.g. Nairobi, UTC+3", "aria-label":"Your time zone"});
+    const tzWrap = h("div", {class:"other"}, tzOwn);
+    if (options.includes(A.timezone)) s.value = A.timezone; else { s.value = OTHER_TZ; tzOwn.value = A.timezone; tzWrap.classList.add("on"); }
+    s.addEventListener("change", () => {
+      const typed = s.value === OTHER_TZ; tzWrap.classList.toggle("on", typed);
+      A.timezone = typed ? tzOwn.value.trim() : s.value; if (typed) tzOwn.focus(); refresh();
+    });
+    tzOwn.addEventListener("input", () => { A.timezone = tzOwn.value.trim(); refresh(); });
+    body.append(h("label", {class:"fl", for:"tz"}, "Time zone for both times ", h("small", {}, "(we guessed it for you)")), s, tzWrap);
+    return {valid: () => !!A.slot1 && !!A.slot2 && A.slot1 !== A.slot2 && !!A.timezone,
+            why: () => A.slot1 && A.slot1 === A.slot2 ? "Pick two different times so we have a backup." : !A.timezone ? "Type your time zone." : ""};
   }
 };
 function okPhone(v){ v = (v || "").trim(); return /^\+\d[\d\s-]{6,}$/.test(v) && v.replace(/\D/g, "").length >= 8; }
@@ -1528,7 +1646,7 @@ function welcome(){
     h("div", {class:"hero"}, h("h1", {}, ...words("Tell us about your last trip abroad")), em("🌍", "globe", true)),
     h("p", {class:"lede reveal", style:"--i:4"}, "We're Karan and Sharan, students researching what happens after you book an international trip: holidays, work travel, offsites, conferences. Answer about your most recent trip abroad. Trips with no problems are just as useful."),
     h("div", {class:"facts"},
-      h("div", {class:"reveal", style:"--i:6"}, em("⚡", "", true), h("b", {}, "~6 min"), "mostly taps"),
+      h("div", {class:"reveal", style:"--i:6"}, em("⚡", "", true), h("b", {}, "Mostly taps"), "bonus round is optional"),
       h("div", {class:"reveal", style:"--i:7"}, em("🛂"), h("b", {}, "5 stamps"), "to collect"),
       h("div", {class:"reveal", style:"--i:8"}, em("🔒", "", true), h("b", {}, "Private"), "phone only if you opt in")),
     h("div", {class:"nav"},
@@ -1620,13 +1738,13 @@ function collect(){
     if (v == null || v === "" || (Array.isArray(v) && !v.length)) continue;
     out[k] = Array.isArray(v) ? v.slice() : v;
   }
-  if (Array.isArray(A.tot)) A.tot.forEach((v, j) => { if (v) out["tot_" + (j + 1)] = v; });
+  if (Array.isArray(A.tot) && visible(Q.find(q => q.type === "tot"))) A.tot.forEach((v, j) => { if (v) out["tot_" + (j + 1)] = v; });
   if (A.followup !== "Yes, happy to chat") ["contact_name","contact_phone","call_type","slot1","slot2","timezone"].forEach(k => delete out[k]);
   // drop answers for questions that ended up hidden
   Q.forEach(q => { if (!visible(q)) { delete out[q.id]; delete out[q.id + "_other"]; delete out[q.id + "_story"]; } });
-  // a story that is only an untouched starter carries no information
+  // keep only stories with real words in them
   Q.forEach(q => { if (!q.story) return; const k = q.id + "_story"; const t = String(out[k] || "").trim();
-    if (!t || q.story.starters.some(s => s.replace(/…$/, "").trim() === t)) delete out[k]; });
+    if (t.length < 3) delete out[k]; else out[k] = t; });
   Q.forEach(q => { if (q.other &&!(A[q.id] === q.other.when || has(A[q.id], q.other.when))) delete out[q.id + "_other"]; });
   if (typeof out.contact_phone === "string" && out.contact_phone.replace(/\D/g, "").length < 5) delete out.contact_phone;
   return out;
@@ -1637,6 +1755,8 @@ function flatten(){
   for (const [k, v] of Object.entries(collect())) out[k] = Array.isArray(v) ? v.join(" | ") : String(v);
   out.persona = persona()[1];
   out.miles = String(miles);
+  out.form_version = QV;
+  if (TEST) out.test = "yes";
   out.submitted_at = new Date().toISOString();
   out.answers_json = JSON.stringify(out);
   return out;
@@ -1687,7 +1807,7 @@ function passScreen(){
         h("div", {}, h("small", {}, "Stamps"), h("div", {class:"bp-stamps"}, STAGES.slice(0, total).map(s => h("span", {"aria-label":s.name}, s.em))))),
       h("div", {class:"barcode", style:"margin:0 18px 18px", "aria-hidden":"true"})),
     h("div", {class:"nav"}, h("span", {class:"sub", style:"margin:0"}, "Share it with a friend who travels more than you 😉"),
-      navigator.share ? h("button", {class:"go", onclick:() => navigator.share({title:"Trip Debrief", text:"I just debriefed my last trip abroad ✈️ Takes 6 minutes:", url:location.href}).catch(() => {})}, "Share survey") : h("button", {class:"go", onclick:async e => { try{ await navigator.clipboard.writeText(location.href); e.currentTarget.textContent = "Link copied ✅"; }catch(_){} }}, "Copy survey link")));
+      navigator.share ? h("button", {class:"go", onclick:() => navigator.share({title:"Trip Debrief", text:"I just debriefed my last trip abroad ✈️ It's mostly taps:", url:location.href}).catch(() => {})}, "Share survey") : h("button", {class:"go", onclick:async e => { try{ await navigator.clipboard.writeText(location.href); e.currentTarget.textContent = "Link copied ✅"; }catch(_){} }}, "Copy survey link")));
   swap(h("section", {class:"card pass", "aria-label":"Thank you"}, h("div", {class:"stub"}, h("span", {class:"st"}, em("🏠", "", true), "Home"), h("span", {}, "All stamps collected")), h("div", {class:"perf"}), body), 1);
   setTimeout(() => confetti(70, .35), 300);
   const eta = $("#pnEta"); if (eta) eta.textContent = "Landed";

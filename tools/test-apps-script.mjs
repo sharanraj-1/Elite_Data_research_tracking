@@ -169,12 +169,73 @@ console.log("Drop-off stages:", JSON.stringify(M.dropStages));
 console.log("Top features:", M.features.slice(0, 3).map(f => `${f.f} (${Math.round(f.idx)})`).join("; "));
 console.log("\nInsights:");
 M.insights.forEach(i => console.log(`  [${i[0]}] ${i[1]} ${i[2]}\n         ${i[3]}`));
-for (const name of ["📊 Overview", "🚦 Drop-off", "🔍 Pain points", "🧭 Preferences", "🚀 Strategy", "💡 Insights"]) {
+for (const name of ["📊 Overview", "🚦 Drop-off", "🔍 Pain points", "🧳 After & corporate", "🧭 Preferences", "🚀 Strategy", "💡 Insights", "✅ Research quality"]) {
   const s = ss.getSheetByName(name);
+  if (!s) { fail(`tab ${name} missing`); continue; }
   console.log(`Tab ${name}: ${s.getLastRow()} rows, ${s.charts.length} charts`);
 }
 G("clearDemoData")();
 console.log(`After clearing demo: sessions=${se.getLastRow() - 1}, responses=${rs.getLastRow() - 1}, events=${ev.getLastRow() - 1}`);
+
+// ---- labelled fixtures: each counted number is checked by hand against these records ----
+// ids start with "demo-fx" so "Remove demo data" clears them; the one "test-" record must never be counted.
+const base = { name: "Fixture", gate_trip: "Yes", dest: ["UAE"], when: "October 2026", purpose: "Leisure holiday", companions: ["Friends"], party: 4,
+  arranged: "Through a travel company", role: "I was the main planner", payer: "Me or others in my travel party", pre_issue: ["None"], pre_sorted: ["None of these"],
+  amend: ["No, nothing changed"], offline: "No", delight_who: "Nobody stood out", extras_bought: ["None"], after_actions: ["None of these"], bonus_optin: "Skip to the end", followup: "Not this time" };
+const FIX = {
+  "demo-fx-noissue": { trip_issue: ["No inconvenience at all"], spend: "₹1 to 3 lakh" },
+  "demo-fx-zerofu": { trip_issue: ["Lost or delayed baggage"], trip_hit: ["Time"], trip_time: "1 to 3 hours", trip_sev: "3 - Really frustrating", trip_contact: ["Airline"],
+    trip_ack: "Within 15 minutes", trip_followups: 0, trip_resolved: "Yes, fully", trip_fix_time: "Same day",
+    bonus_optin: "Yes, show me", features_top3: ["None of these appeal"] },
+  "demo-fx-unresolved": { trip_issue: ["Flight delay or cancellation", "Hotel not as promised"], trip_worst: "Hotel not as promised", trip_hit: ["Money"], trip_money: "Not sure",
+    trip_sev: "4 - Ruined a day", trip_contact: ["Hotel staff"], trip_ack: "Can't recall", trip_followups: "Can't recall", trip_resolved: "Still pending",
+    trip_sev_story: "The room we had confirmed was not available and the hotel kept saying tomorrow." },
+  "demo-fx-corporate": { purpose: "Work or client meetings", companions: ["Colleagues"], payer: "My employer (including reimbursement)", approver: "My manager",
+    amend: ["Flights or dates"], amend_outcome: "Done, but I had to chase", amend_approver: "Company travel desk or policy", trip_issue: ["No inconvenience at all"] },
+  "demo-fx-skipped": { trip_issue: ["Can't recall"] }, // spend and trip_count skipped
+  "demo-fx-noconcept": { trip_issue: ["No inconvenience at all"], bonus_optin: "Skip to the end" },
+  "demo-fx-optout": { trip_issue: ["No inconvenience at all"], followup: "Not this time" }, // went back and said no; no contact fields sent
+  "test-fixture-0001": { trip_issue: ["Lost or delayed baggage"], followup: "Yes, happy to chat", contact_phone: "+91 98765 43210" }
+};
+for (const [sid, extra] of Object.entries(FIX)) {
+  const answers = Object.assign({}, base, extra);
+  for (const m of [{ type: "start" }, { type: "view", qid: "name" }, { type: "complete", answers, n: Object.keys(answers).length, persona: "The Squad Captain" }]) {
+    const res = G("doPost")({ postData: { contents: JSON.stringify(Object.assign({ v: 1, qv: "2", sid, device: "desktop", src: "fixture" }, m)) } });
+    if (!JSON.parse(res.text).ok) fail("fixture rejected: " + sid + " " + res.text);
+  }
+}
+G("refreshDashboard")();
+const d2 = G("readData_")(ss);
+const F = G("analyze_")(d2.R, d2.S, new Date(), d2.tests);
+const row = (rows, label) => (rows.find(r => r[0] === label) || [label, 0])[1];
+const expect = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) fail(`fixture check "${what}": got ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`); else console.log(`  ✓ ${what}: ${JSON.stringify(got)}`); };
+console.log("\nFixture checks:");
+expect("completed responses (test record left out)", F.n, 7);
+expect("test records counted separately", d2.tests.responses, 1);
+expect("answered the in-trip question", F.tripIssueBase, 7);
+expect("explicit no inconvenience", d2.R.filter(r => (r.a.trip_issue || []).includes("No inconvenience at all")).length, 4);
+expect("main incident base", F.worst.base, 2);
+expect("main incident: hotel (asked) and baggage (implied)", [row(F.worst.rows, "Hotel not as promised"), row(F.worst.rows, "Lost or delayed baggage")], [1, 1]);
+expect("follow-ups: zero kept as zero", row(F.followBands, "Zero: sorted on first contact"), 1);
+expect("follow-ups: can't recall kept apart", row(F.followBands, "Can't recall"), 1);
+expect("follow-up base", F.followN, 2);
+expect("first response: can't recall", row(F.ack.rows, "Can't recall"), 1);
+expect("resolved: still pending", row(F.resolved.rows, "Still pending"), 1);
+expect("corporate base", F.corpN, 1);
+expect("approver = manager while employer paid", F.payerApprover.rows.map(r => [r[0], r[1]]), [["My employer (including reimbursement)", 1]]);
+expect("booking changes asked", F.amendedN, 1);
+expect("change outcome", row(F.amendOutcome.rows, "Done, but I had to chase"), 1);
+expect("bonus round: offered / opted in", [F.bonus.offered, F.bonus.yes], [7, 1]);
+expect("idea scores stay zero when the only answer is None", F.features.every(f => f.score === 0), true);
+expect("idea ranking base", F.featureBase, 1);
+expect("interview: asked / said yes", [F.recruit[0][1], F.recruit[1][1]], [7, 0]);
+expect("spend skipped kept apart", d2.R.filter(r => !r.a.spend).length, 6);
+expect("usable incident accounts", F.quality.find(q => q[0].startsWith("Problems with a usable account"))[1], "1 of 2");
+expect("quotes carry their session id", F.quotes.map(q => q[5]), ["demo-fx-unresolved"]);
+G("clearDemoData")(); G("clearTestData")();
+console.log(`After clearing fixtures: sessions=${se.getLastRow() - 1}, responses=${rs.getLastRow() - 1}, events=${ev.getLastRow() - 1}`);
+// empty data must still render every tab
+G("refreshDashboard")();
 G("tick")();
 const uniq = [...new Set(problems)];
 console.log(`\n${uniq.length ? `PROBLEMS (${uniq.length}):\n - ` + uniq.slice(0, 25).join("\n - ") : "No problems found."}  (${Date.now() - t0} ms)`);

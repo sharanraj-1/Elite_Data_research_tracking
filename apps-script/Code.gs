@@ -1,7 +1,7 @@
 /**
  * Trip Debrief: live collector + dashboard for Google Sheets (Apps Script).
  *
- * Built 2026-11-19 from index.html (41 questions). Do not edit by hand: edit Code.template.gs and rebuild.
+ * Built 2026-11-19 from index.html (54 questions). Do not edit by hand: edit Code.template.gs and rebuild.
  *
  * Setup (once): paste this file into Extensions → Apps Script, run `setup`,
  * then Deploy → New deployment → Web app (Execute as: Me, Who has access: Anyone)
@@ -15,6 +15,7 @@
 // Leave empty when you open this script from the Sheet (Extensions → Apps Script).
 // For a standalone script project, put the Sheet's id here (the part of its URL between /d/ and /edit).
 const SPREADSHEET_ID = "";
+const FORM_VERSION = "2"; // questionnaire version the catalog below describes
 const CATALOG = [
  {
   "i": 0,
@@ -44,8 +45,10 @@ const CATALOG = [
    "Just 1",
    "2 to 3",
    "4 to 6",
-   "7 or more"
-  ]
+   "7 or more",
+   "Not sure"
+  ],
+  "optional": true
  },
  {
   "i": 3,
@@ -146,8 +149,9 @@ const CATALOG = [
   "id": "agency",
   "stage": "s1",
   "type": "chips",
-  "title": "Which travel company or agent did you use?",
+  "title": "Which travel company or agent handled it?",
   "opts": [
+   "Holiday Tribe",
    "MakeMyTrip",
    "Thomas Cook",
    "SOTC",
@@ -161,11 +165,15 @@ const CATALOG = [
    "Expedia",
    "Airbnb",
    "A local agent",
-   "Another one"
+   "Another one",
+   "Don't know"
   ],
   "optional": true,
   "conditional": true,
-  "other": "Another one"
+  "other": "Another one",
+  "exclusive": [
+   "Don't know"
+  ]
  },
  {
   "i": 10,
@@ -197,6 +205,22 @@ const CATALOG = [
  },
  {
   "i": 12,
+  "id": "approver",
+  "stage": "s1",
+  "type": "single",
+  "title": "Who had to approve bookings or extra costs on this trip?",
+  "opts": [
+   "I could approve it myself",
+   "My manager",
+   "Company travel desk or policy",
+   "The client",
+   "Nothing needed approval",
+   "Not sure"
+  ],
+  "conditional": true
+ },
+ {
+  "i": 13,
   "id": "spend",
   "stage": "s1",
   "type": "single",
@@ -214,7 +238,7 @@ const CATALOG = [
   "optional": true
  },
  {
-  "i": 13,
+  "i": 14,
   "id": "pre_issue",
   "stage": "s2",
   "type": "chips",
@@ -230,20 +254,22 @@ const CATALOG = [
    "SIM, eSIM or roaming",
    "Tour or activity tickets",
    "What to pack or local conditions",
+   "Something else",
    "None",
    "Can't recall"
   ],
+  "other": "Something else",
   "exclusive": [
    "None",
    "Can't recall"
   ]
  },
  {
-  "i": 14,
+  "i": 15,
   "id": "pre_impact",
   "stage": "s2",
   "type": "scale",
-  "title": "How much did that shake up your preparation?",
+  "title": "How much did that affect your preparation?",
   "opts": [
    "Barely",
    "A little",
@@ -255,11 +281,11 @@ const CATALOG = [
   "story": true
  },
  {
-  "i": 15,
+  "i": 16,
   "id": "pre_sorted",
   "stage": "s2",
   "type": "chips",
-  "title": "After booking, which of these did you sort out for the trip?",
+  "title": "After booking, which of these did you arrange yourself?",
   "opts": [
    "Forex card or cash",
    "eSIM or roaming pack",
@@ -272,27 +298,104 @@ const CATALOG = [
    "Tours and experiences",
    "Self-drive car hire",
    "Local apps like Grab, Uber or Bolt",
-   "None of these"
+   "None of these",
+   "Something else",
+   "Someone else sorted all of it"
   ],
+  "other": "Something else",
   "exclusive": [
-   "None of these"
+   "None of these",
+   "Someone else sorted all of it"
   ]
  },
  {
-  "i": 16,
+  "i": 17,
   "id": "pre_pain",
   "stage": "s2",
   "type": "single",
   "title": "Which of those was the biggest hassle to sort?",
+  "opts": [
+   "Forex card or cash",
+   "eSIM or roaming pack",
+   "Travel or medical insurance",
+   "Visa",
+   "Airport transfers",
+   "Lounge access",
+   "Seat or cabin upgrade",
+   "Restaurant reservations",
+   "Tours and experiences",
+   "Self-drive car hire",
+   "Local apps like Grab, Uber or Bolt",
+   "None of these",
+   "Something else",
+   "Someone else sorted all of it",
+   "Honestly, none were a hassle"
+  ],
+  "dynamicFrom": "pre_sorted",
   "conditional": true,
-  "dynamicFrom": "pre_sorted"
+  "story": true
  },
  {
-  "i": 17,
+  "i": 18,
+  "id": "amend",
+  "stage": "s2",
+  "type": "chips",
+  "title": "After the booking was confirmed, did you ask to change anything?",
+  "opts": [
+   "Flights or dates",
+   "Hotel or room",
+   "Transfers",
+   "Tours or activities",
+   "Who was travelling, or names",
+   "Meals or special requests",
+   "Something else",
+   "No, nothing changed",
+   "Can't recall"
+  ],
+  "other": "Something else",
+  "exclusive": [
+   "No, nothing changed",
+   "Can't recall"
+  ]
+ },
+ {
+  "i": 19,
+  "id": "amend_outcome",
+  "stage": "s2",
+  "type": "single",
+  "title": "How did the change go?",
+  "opts": [
+   "Done quickly, no fuss",
+   "Done, but I had to chase",
+   "Done, with an extra charge",
+   "Couldn't be changed",
+   "Still pending",
+   "Can't recall"
+  ],
+  "conditional": true,
+  "story": true
+ },
+ {
+  "i": 20,
+  "id": "amend_approver",
+  "stage": "s2",
+  "type": "single",
+  "title": "Who had to approve the change or any extra cost?",
+  "opts": [
+   "I decided myself",
+   "My manager",
+   "Company travel desk or policy",
+   "The travel company or supplier",
+   "Not sure"
+  ],
+  "conditional": true
+ },
+ {
+  "i": 21,
   "id": "trip_issue",
   "stage": "s3",
   "type": "multi",
-  "title": "During the trip, what were the headaches?",
+  "title": "On this trip, was there an inconvenience or problem that affected you?",
   "opts": [
    "Flight delay or cancellation",
    "Lost or delayed baggage",
@@ -316,7 +419,30 @@ const CATALOG = [
   ]
  },
  {
-  "i": 18,
+  "i": 22,
+  "id": "trip_worst",
+  "stage": "s3",
+  "type": "single",
+  "title": "Which one affected you most?",
+  "opts": [
+   "Flight delay or cancellation",
+   "Lost or delayed baggage",
+   "Hotel not as promised",
+   "Transfer late or didn't show",
+   "Payment or forex trouble",
+   "No data or connectivity",
+   "Language barrier",
+   "Health or safety scare",
+   "Group coordination chaos",
+   "Splitting bills",
+   "Couldn't get bookings for food or activities",
+   "Something else"
+  ],
+  "dynamicFrom": "trip_issue",
+  "conditional": true
+ },
+ {
+  "i": 23,
   "id": "trip_hit",
   "stage": "s3",
   "type": "chips",
@@ -331,11 +457,42 @@ const CATALOG = [
   "conditional": true
  },
  {
-  "i": 19,
+  "i": 24,
+  "id": "trip_time",
+  "stage": "s3",
+  "type": "single",
+  "title": "Roughly how much time did you lose?",
+  "opts": [
+   "Under an hour",
+   "1 to 3 hours",
+   "3 to 6 hours",
+   "Most of a day",
+   "More than a day",
+   "Not sure"
+  ],
+  "conditional": true
+ },
+ {
+  "i": 25,
+  "id": "trip_money",
+  "stage": "s3",
+  "type": "single",
+  "title": "Roughly how much extra did it cost?",
+  "opts": [
+   "Under ₹5,000",
+   "₹5,000 to 20,000",
+   "₹20,000 to 50,000",
+   "₹50,000 or more",
+   "Not sure"
+  ],
+  "conditional": true
+ },
+ {
+  "i": 26,
   "id": "trip_sev",
   "stage": "s3",
   "type": "scale",
-  "title": "How bad was the worst of it, honestly?",
+  "title": "How much did it affect the trip?",
   "opts": [
    "Mild annoyance",
    "Irritating",
@@ -347,11 +504,11 @@ const CATALOG = [
   "story": true
  },
  {
-  "i": 20,
+  "i": 27,
   "id": "trip_contact",
   "stage": "s3",
   "type": "chips",
-  "title": "Who did you reach out to?",
+  "title": "Who did you reach out to for help?",
   "opts": [
    "Booking app support",
    "Travel agent",
@@ -360,24 +517,50 @@ const CATALOG = [
    "Driver or transfer company",
    "Company travel desk",
    "Friends or family",
-   "Nobody, I sorted it myself"
+   "Nobody, I sorted it myself",
+   "I didn't try to get help",
+   "I tried but couldn't reach anyone",
+   "Someone else"
   ],
   "conditional": true,
+  "other": "Someone else",
   "exclusive": [
-   "Nobody, I sorted it myself"
+   "Nobody, I sorted it myself",
+   "I didn't try to get help"
   ]
  },
  {
-  "i": 21,
+  "i": 28,
+  "id": "trip_ack",
+  "stage": "s3",
+  "type": "single",
+  "title": "After you first reached out, how long until someone responded?",
+  "opts": [
+   "Within 15 minutes",
+   "15 to 60 minutes",
+   "1 to 4 hours",
+   "Later that day",
+   "Next day or later",
+   "Nobody responded",
+   "Can't recall"
+  ],
+  "conditional": true
+ },
+ {
+  "i": 29,
   "id": "trip_followups",
   "stage": "s3",
   "type": "stepper",
-  "title": "How many times did you have to follow up?",
+  "title": "After that first contact, how many times did you have to follow up?",
+  "quick": [
+   0,
+   "Can't recall"
+  ],
   "conditional": true,
   "max": 30
  },
  {
-  "i": 22,
+  "i": 30,
   "id": "trip_resolved",
   "stage": "s3",
   "type": "single",
@@ -386,12 +569,59 @@ const CATALOG = [
    "Yes, fully",
    "Partly",
    "No",
-   "I gave up chasing"
+   "I gave up chasing",
+   "Still pending",
+   "Can't recall"
   ],
   "conditional": true
  },
  {
-  "i": 23,
+  "i": 31,
+  "id": "trip_fix_time",
+  "stage": "s3",
+  "type": "single",
+  "title": "How long until it was actually sorted?",
+  "opts": [
+   "Within an hour",
+   "Same day",
+   "1 to 3 days",
+   "Longer than 3 days",
+   "Can't recall"
+  ],
+  "conditional": true
+ },
+ {
+  "i": 32,
+  "id": "offline",
+  "stage": "s3",
+  "type": "single",
+  "title": "Was there a moment you needed trip documents or help but couldn't get online?",
+  "opts": [
+   "Yes",
+   "No",
+   "Can't recall"
+  ]
+ },
+ {
+  "i": 33,
+  "id": "offline_what",
+  "stage": "s3",
+  "type": "chips",
+  "title": "What did you do?",
+  "opts": [
+   "Used screenshots or saved files",
+   "Used printed copies",
+   "Asked staff or locals",
+   "Found Wi-Fi",
+   "Waited until I was back online",
+   "Couldn't get what I needed",
+   "Something else"
+  ],
+  "conditional": true,
+  "other": "Something else"
+ },
+ {
+  "i": 34,
   "id": "delight_who",
   "stage": "s3",
   "type": "single",
@@ -403,11 +633,14 @@ const CATALOG = [
    "Airline",
    "An app",
    "A local or a stranger",
+   "Company coordinator or travel desk",
+   "Someone else",
    "Nobody stood out"
-  ]
+  ],
+  "other": "Someone else"
  },
  {
-  "i": 24,
+  "i": 35,
   "id": "delight_what",
   "stage": "s3",
   "type": "chips",
@@ -420,15 +653,106 @@ const CATALOG = [
    "Shared a great local tip",
    "Celebrated an occasion",
    "Handled bags or logistics",
-   "Spoke my language"
+   "Spoke my language",
+   "Something else"
   ],
   "conditional": true,
+  "other": "Something else",
   "story": true
  },
  {
-  "i": 25,
-  "id": "tot",
+  "i": 36,
+  "id": "group_friction",
   "stage": "s4",
+  "type": "chips",
+  "title": "On this trip, did coordinating with your group cause a problem?",
+  "opts": [
+   "Deciding what to do",
+   "Who owes what",
+   "Splitting up and meeting again",
+   "Who's booking what",
+   "Everyone moves at a different pace",
+   "Something else",
+   "Nothing, we're in sync"
+  ],
+  "conditional": true,
+  "other": "Something else",
+  "exclusive": [
+   "Nothing, we're in sync"
+  ]
+ },
+ {
+  "i": 37,
+  "id": "extras_bought",
+  "stage": "s4",
+  "type": "chips",
+  "title": "After booking, did you actually buy, or try to buy, any extras?",
+  "opts": [
+   "Airport transfer",
+   "Lounge access",
+   "Seat or cabin upgrade",
+   "Tours or activities",
+   "Special occasion setup",
+   "Travel insurance",
+   "Restaurant bookings",
+   "SIM or eSIM",
+   "Tried to buy, but couldn't",
+   "Something else",
+   "None"
+  ],
+  "other": "Something else",
+  "exclusive": [
+   "None"
+  ]
+ },
+ {
+  "i": 38,
+  "id": "extras_who",
+  "stage": "s4",
+  "type": "single",
+  "title": "Who decided on and paid for those extras?",
+  "opts": [
+   "I did",
+   "Someone else in my group",
+   "My employer",
+   "A mix"
+  ],
+  "conditional": true
+ },
+ {
+  "i": 39,
+  "id": "after_actions",
+  "stage": "s4",
+  "type": "chips",
+  "title": "Since the trip, have you done any of these?",
+  "opts": [
+   "Recommended the travel company or agent to someone",
+   "Booked with them again",
+   "Left a review or rating",
+   "Wanted to give feedback but didn't or couldn't",
+   "None of these",
+   "Not applicable, I booked it myself"
+  ],
+  "exclusive": [
+   "None of these",
+   "Not applicable, I booked it myself"
+  ]
+ },
+ {
+  "i": 40,
+  "id": "bonus_optin",
+  "stage": "s5",
+  "type": "single",
+  "title": "Bonus round: 2 minutes on app ideas?",
+  "opts": [
+   "Yes, show me",
+   "Skip to the end"
+  ]
+ },
+ {
+  "i": 41,
+  "id": "tot",
+  "stage": "s5",
   "type": "tot",
   "title": "Quick-fire: this or that?",
   "pairs": [
@@ -456,41 +780,24 @@ const CATALOG = [
     "AI acts, then tells me",
     "Ask me before every action"
    ]
-  ]
+  ],
+  "conditional": true
  },
  {
-  "i": 26,
+  "i": 42,
   "id": "layover",
-  "stage": "s4",
+  "stage": "s5",
   "type": "slider",
   "title": "What's the longest layover you'd take to save money?",
+  "conditional": true,
   "max": 12
  },
  {
-  "i": 27,
-  "id": "group_friction",
-  "stage": "s4",
-  "type": "chips",
-  "title": "When you travel with others, what causes the most friction?",
-  "opts": [
-   "Deciding what to do",
-   "Who owes what",
-   "Splitting up and meeting again",
-   "Who's booking what",
-   "Everyone moves at a different pace",
-   "Nothing, we're in sync"
-  ],
-  "conditional": true,
-  "exclusive": [
-   "Nothing, we're in sync"
-  ]
- },
- {
-  "i": 28,
+  "i": 43,
   "id": "addons",
-  "stage": "s4",
+  "stage": "s5",
   "type": "chips",
-  "title": "After booking, which extras would you happily pay for?",
+  "title": "Which of these extras would appeal to you on a future trip?",
   "opts": [
    "Lounge access",
    "Seat or cabin upgrade",
@@ -504,14 +811,15 @@ const CATALOG = [
    "Premium insurance cover",
    "None, thanks"
   ],
+  "conditional": true,
   "exclusive": [
    "None, thanks"
   ]
  },
  {
-  "i": 29,
+  "i": 44,
   "id": "upsell_timing",
-  "stage": "s4",
+  "stage": "s5",
   "type": "single",
   "title": "When does an offer feel helpful instead of pushy?",
   "opts": [
@@ -521,18 +829,19 @@ const CATALOG = [
    "Once I land",
    "Only when it fits where I am right then",
    "Never, don't sell to me"
-  ]
+  ],
+  "conditional": true
  },
  {
-  "i": 30,
+  "i": 45,
   "id": "features_top3",
   "stage": "s5",
   "type": "rank",
-  "title": "After you book, what should the app do for you? Pick your top 3, in order.",
+  "title": "Which of these app ideas appeal to you? Pick up to 3, in order.",
   "opts": [
    "Visa and document checklist with reminders",
-   "Live disruption alerts with instant rebooking",
-   "Best-rate forex and card tips",
+   "Live disruption alerts with rebooking help",
+   "Forex and card tips",
    "One-tap eSIM setup",
    "Travel, medical and self-drive insurance",
    "Guide to local ride apps like Grab, Uber and Bolt",
@@ -542,29 +851,37 @@ const CATALOG = [
    "Meet-up spots when the group splits up",
    "A day plan that adapts to weather and delays",
    "24/7 human concierge on WhatsApp",
-   "Lounge, upgrade and transfer deals"
+   "Lounge, upgrade and transfer deals",
+   "None of these appeal",
+   "Not sure"
+  ],
+  "conditional": true,
+  "exclusive": [
+   "None of these appeal",
+   "Not sure"
   ],
   "pick": 3
  },
  {
-  "i": 31,
+  "i": 46,
   "id": "disruption_mode",
   "stage": "s5",
-  "type": "single",
-  "title": "Your flight gets cancelled at midnight. What should the app do?",
+  "type": "chips",
+  "title": "Imagine your flight is cancelled at midnight. What would you want an app to do?",
   "opts": [
    "Just alert me fast",
    "Show my options, I'll choose",
    "Rebook within my rules, then tell me",
    "Connect me to a human right away"
-  ]
+  ],
+  "conditional": true
  },
  {
-  "i": 32,
+  "i": 47,
   "id": "ai_tasks",
   "stage": "s5",
   "type": "chips",
-  "title": "Which jobs would you let an AI assistant do without asking you first?",
+  "title": "Which jobs would you be comfortable letting an AI assistant do without asking first?",
   "opts": [
    "Track my flights",
    "Build my itinerary",
@@ -577,39 +894,28 @@ const CATALOG = [
    "Buy small add-ons under ₹5,000",
    "None, I want to approve everything"
   ],
+  "conditional": true,
   "exclusive": [
    "None, I want to approve everything"
   ]
  },
  {
-  "i": 33,
+  "i": 48,
   "id": "support_pref",
   "stage": "s5",
   "type": "single",
-  "title": "Something goes wrong abroad. How do you want help?",
+  "title": "If something went wrong abroad, how would you want help?",
   "opts": [
    "AI chat, instant",
    "Chat with a human",
    "A phone call",
    "AI first, human when I ask",
    "WhatsApp with a real person"
-  ]
+  ],
+  "conditional": true
  },
  {
-  "i": 34,
-  "id": "data_share",
-  "stage": "s5",
-  "type": "single",
-  "title": "To get proactive help, how much would you share?",
-  "opts": [
-   "All of it, make it seamless",
-   "Some of it, case by case",
-   "Only passport details",
-   "None of it"
-  ]
- },
- {
-  "i": 35,
+  "i": 49,
   "id": "channel",
   "stage": "s5",
   "type": "chips",
@@ -621,37 +927,28 @@ const CATALOG = [
    "SMS",
    "A call, for anything urgent"
   ],
+  "conditional": true,
   "max": 2
  },
  {
-  "i": 36,
-  "id": "msg_freq",
-  "stage": "s5",
-  "type": "single",
-  "title": "Before the trip, how many non-urgent messages a week is fine?",
-  "opts": [
-   "Zero, only urgent stuff",
-   "One",
-   "2 to 3",
-   "4 or more, keep me posted"
-  ]
- },
- {
-  "i": 37,
+  "i": 50,
   "id": "concierge_pay",
   "stage": "s5",
   "type": "single",
-  "title": "Would you pay for a premium concierge that handles everything after booking?",
+  "title": "Would a paid concierge that handles everything after booking interest you?",
   "opts": [
    "No, it should be free",
    "Up to ₹999 a trip",
    "₹1,000 to ₹2,999 a trip",
    "₹3,000 or more a trip",
-   "Yes, as an annual membership"
-  ]
+   "Yes, as an annual membership",
+   "Not sure",
+   "It wouldn't be my decision"
+  ],
+  "conditional": true
  },
  {
-  "i": 38,
+  "i": 51,
   "id": "followup",
   "stage": "s6",
   "type": "single",
@@ -662,7 +959,7 @@ const CATALOG = [
   ]
  },
  {
-  "i": 39,
+  "i": 52,
   "id": "contact",
   "stage": "s6",
   "type": "contact",
@@ -670,7 +967,7 @@ const CATALOG = [
   "conditional": true
  },
  {
-  "i": 40,
+  "i": 53,
   "id": "slots",
   "stage": "s6",
   "type": "slots",
@@ -678,7 +975,7 @@ const CATALOG = [
   "conditional": true
  }
 ];
-const STAGE_NAMES = {"gate":"Pre-check","s1":"Check-in","s2":"Pre-flight","s3":"On the ground","s4":"Travel style","s5":"Co-pilot","s6":"Final call"};
+const STAGE_NAMES = {"gate":"Pre-check","s1":"Check-in","s2":"Pre-flight","s3":"On the ground","s4":"After the trip","s5":"Bonus round","s6":"Final call"};
 const CAT_BY_ID = {};
 CATALOG.forEach(function (q) { CAT_BY_ID[q.id] = q; });
 
@@ -686,20 +983,23 @@ const CFG = { TZ: "Asia/Kolkata", LOCALE: "en_IN", IDLE_MIN: 30, LIVE_MIN: 10, A
 const B = { blue: "#2433E6", ink: "#0B1257", sun: "#FFC83D", coral: "#FF5B57", lagoon: "#14C9A6", mist: "#EEF1FF", soft: "#F7F8FF", muted: "#5A6196", white: "#FFFFFF", line: "#D9DDF7" };
 const FONT_HEAD = "Unbounded", FONT_BODY = "Inter";
 const T = {
-  overview: "📊 Overview", dropoff: "🚦 Drop-off", pain: "🔍 Pain points", prefs: "🧭 Preferences",
-  strategy: "🚀 Strategy", insights: "💡 Insights", responses: "Responses", sessions: "Sessions",
+  overview: "📊 Overview", dropoff: "🚦 Drop-off", pain: "🔍 Pain points", after: "🧳 After & corporate", prefs: "🧭 Preferences",
+  strategy: "🚀 Strategy", insights: "💡 Insights", quality: "✅ Research quality", responses: "Responses", sessions: "Sessions",
   events: "Events", catalog: "Questions"
 };
 const EVENT_HEAD = ["received_at", "sid", "event", "q_index", "qid", "stage", "value", "ms_on_question", "device", "source"];
+// New columns only ever go at the END: existing sheets get them appended and old rows keep their positions.
 const SESSION_HEAD = ["sid", "first_seen", "last_seen", "status", "furthest_index", "stopped_at_qid", "stopped_at_question",
-  "stopped_at_stage", "questions_answered", "device", "source", "completed_at", "minutes_taken", "persona", "purpose", "answers_json"];
+  "stopped_at_stage", "questions_answered", "device", "source", "completed_at", "minutes_taken", "persona", "purpose", "answers_json", "version"];
 const S = {}; SESSION_HEAD.forEach(function (h, i) { S[h] = i; });
 const PERSONAS = ["The Business Jetsetter", "The Offsite Orchestrator", "The Family Navigator", "The Squad Captain",
   "The Romantic Escapist", "The Solo Explorer", "The Globe Trotter"];
 const NO_ISSUE = ["None", "Can't recall", "No inconvenience at all"];
+// Records whose session id starts with these are never counted in results.
+const TEST_PREFIX = "test-", DEMO_PREFIX = "demo-";
 
 function responseHead_() {
-  const h = ["submitted_at", "sid", "persona", "minutes_taken", "device", "source", "miles"];
+  const h = ["submitted_at", "sid", "persona", "minutes_taken", "device", "source", "miles", "version"];
   CATALOG.forEach(function (q) {
     if (q.type === "tot") q.pairs.forEach(function (_, j) { h.push("tot_" + (j + 1)); });
     else if (q.type === "contact") h.push("contact_name", "contact_phone", "call_type");
@@ -759,6 +1059,7 @@ function ingest_(m, now) {
     s[S.device] = clip_(m.device, 20); s[S.source] = clip_(m.src, 80);
   }
   s[S.last_seen] = now;
+  if (m.qv) s[S.version] = clip_(m.qv, 8); // the questionnaire version this person saw (blank on old rows = v1)
   const wasDone = s[S.status] === "Completed";
   if (!wasDone) {
     if (q && type === "view" && q.i > Number(s[S.furthest_index])) {
@@ -789,7 +1090,7 @@ function appendResponse_(ss, m, now, minutes) {
   const sh = ss.getSheetByName(T.responses);
   const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
   const a = m.answers || {};
-  const meta = { submitted_at: now, sid: m.sid, persona: m.persona || "", minutes_taken: minutes, device: m.device || "", source: m.src || "", miles: m.miles || "" };
+  const meta = { submitted_at: now, sid: m.sid, persona: m.persona || "", minutes_taken: minutes, device: m.device || "", source: m.src || "", miles: m.miles || "", version: clip_(m.qv || "1", 8) };
   const row = head.map(function (h) {
     if (h === "answers_json") return clip_(JSON.stringify(a), 45000);
     if (h in meta) return meta[h];
@@ -809,6 +1110,7 @@ function onOpen() {
     .addSeparator()
     .addItem("Load demo data (preview)", "seedDemoData")
     .addItem("Remove demo data", "clearDemoData")
+    .addItem("Remove test records (?test=1 links)", "clearTestData")
     .addSeparator()
     .addItem("Re-run setup", "setup")
     .addToUi();
@@ -855,11 +1157,11 @@ function setup() {
   dataSheet_(ss, T.sessions, SESSION_HEAD, [230, 150, 150, 100, 90, 130, 300, 120, 90, 80, 120, 150, 90, 170, 170, 300]);
   dataSheet_(ss, T.responses, responseHead_(), null);
   buildCatalog_(ss);
-  [T.overview, T.dropoff, T.pain, T.prefs, T.strategy, T.insights].forEach(function (name) { sheet_(ss, name); });
+  [T.overview, T.dropoff, T.pain, T.after, T.prefs, T.strategy, T.insights, T.quality].forEach(function (name) { sheet_(ss, name); });
   buildDropoff_(ss);
 
-  const order = [T.overview, T.dropoff, T.pain, T.prefs, T.strategy, T.insights, T.responses, T.sessions, T.events, T.catalog];
-  const colors = [B.blue, B.coral, B.lagoon, B.sun, "#8A3FFC", B.ink, "#9AA3D9", "#9AA3D9", "#9AA3D9", "#9AA3D9"];
+  const order = [T.overview, T.dropoff, T.pain, T.after, T.prefs, T.strategy, T.insights, T.quality, T.responses, T.sessions, T.events, T.catalog];
+  const colors = [B.blue, B.coral, B.lagoon, "#E2A000", "#B9A3F2", "#8A3FFC", B.ink, "#14A37F", "#9AA3D9", "#9AA3D9", "#9AA3D9", "#9AA3D9"];
   order.forEach(function (name, i) { const sh = ss.getSheetByName(name); ss.setActiveSheet(sh); ss.moveActiveSheet(i + 1); sh.setTabColor(colors[i]); });
   ss.getSheets().forEach(function (sh) {
     if (order.indexOf(sh.getName()) < 0 && sh.getLastRow() === 0 && ss.getSheets().length > order.length) ss.deleteSheet(sh);
@@ -923,11 +1225,11 @@ function buildDropoff_(ss) {
   const live = "(NOW()-" + CFG.LIVE_MIN + "/1440)";
   // KPI strip
   const k = [
-    ["Started", "=COUNTA(Sessions!$A$2:$A)"],
-    ["Live right now", "=COUNTIFS(Sessions!$D$2:$D,\"In progress\",Sessions!$C$2:$C,\">=\"&" + live + ")"],
-    ["Dropped", "=COUNTIF(Sessions!$D$2:$D,\"Dropped\")+COUNTIFS(Sessions!$D$2:$D,\"In progress\",Sessions!$C$2:$C,\"<\"&" + idle + ")"],
-    ["Completed", "=COUNTIF(Sessions!$D$2:$D,\"Completed\")"],
-    ["Not eligible", "=COUNTIF(Sessions!$D$2:$D,\"Not eligible\")"]
+    ["Started", "=COUNTIFS(Sessions!$A$2:$A,\"?*\",Sessions!$A$2:$A,\"<>test-*\")"],
+    ["Live right now", "=COUNTIFS(Sessions!$A$2:$A,\"<>test-*\",Sessions!$D$2:$D,\"In progress\",Sessions!$C$2:$C,\">=\"&" + live + ")"],
+    ["Dropped", "=COUNTIFS(Sessions!$D$2:$D,\"Dropped\",Sessions!$A$2:$A,\"<>test-*\")+COUNTIFS(Sessions!$A$2:$A,\"<>test-*\",Sessions!$D$2:$D,\"In progress\",Sessions!$C$2:$C,\"<\"&" + idle + ")"],
+    ["Completed", "=COUNTIFS(Sessions!$D$2:$D,\"Completed\",Sessions!$A$2:$A,\"<>test-*\")"],
+    ["Not eligible", "=COUNTIFS(Sessions!$D$2:$D,\"Not eligible\",Sessions!$A$2:$A,\"<>test-*\")"]
   ];
   kpis_(sh, 5, 3, k);
   sh.getRange(8, 3, 1, 2).setValues([["Completion rate (eligible starters)", "=IFERROR(F6/(C6-G6),0)"]]);
@@ -946,13 +1248,13 @@ function buildDropoff_(ss) {
   stages.forEach(function (st, j) {
     const name = STAGE_NAMES[st];
     const row = r + 1 + j;
-    const next = j < stages.length - 1 ? "E" + (row + 1) : "COUNTIF(Sessions!$D$2:$D,\"Completed\")";
-    fr.push(["", name, "", "=COUNTUNIQUEIFS(Events!$B$2:$B,Events!$F$2:$F,\"" + name + "\",Events!$C$2:$C,\"view\")",
+    const next = j < stages.length - 1 ? "E" + (row + 1) : "COUNTIFS(Sessions!$D$2:$D,\"Completed\",Sessions!$A$2:$A,\"<>test-*\")";
+    fr.push(["", name, "", "=COUNTUNIQUEIFS(Events!$B$2:$B,Events!$F$2:$F,\"" + name + "\",Events!$C$2:$C,\"view\",Events!$B$2:$B,\"<>test-*\")",
       "=IFERROR(E" + row + "/$C$6,0)", "=MAX(0,E" + row + "-" + next + ")",
       "=SPARKLINE(F" + row + ",{\"charttype\",\"bar\";\"max\",1;\"color1\",\"" + B.blue + "\"})", "", ""]);
   });
   const cRow = r + 1 + stages.length;
-  fr.push(["", "✅ Completed", "", "=COUNTIF(Sessions!$D$2:$D,\"Completed\")", "=IFERROR(E" + cRow + "/$C$6,0)", "",
+  fr.push(["", "✅ Completed", "", "=COUNTIFS(Sessions!$D$2:$D,\"Completed\",Sessions!$A$2:$A,\"<>test-*\")", "=IFERROR(E" + cRow + "/$C$6,0)", "",
     "=SPARKLINE(F" + cRow + ",{\"charttype\",\"bar\";\"max\",1;\"color1\",\"" + B.lagoon + "\"})", "", ""]);
   sh.getRange(r + 1, 2, fr.length, 9).setFormulas(fr.map(function (x) { return x.map(String); }));
   sh.getRange(r + 1, 6, fr.length, 1).setNumberFormat("0%");
@@ -969,14 +1271,14 @@ function buildDropoff_(ss) {
   const rows = CATALOG.map(function (q, j) {
     const row = first + j, id = "\"" + q.id + "\"";
     return [String(q.i), STAGE_NAMES[q.stage] || q.stage, q.title + (q.conditional ? "  (some people)" : ""),
-      "=COUNTUNIQUEIFS(Events!$B$2:$B,Events!$E$2:$E," + id + ",Events!$C$2:$C,\"view\")",
-      "=COUNTUNIQUEIFS(Events!$B$2:$B,Events!$E$2:$E," + id + ",Events!$C$2:$C,\"answer\")",
-      "=COUNTIFS(Sessions!$F$2:$F," + id + ",Sessions!$D$2:$D,\"Dropped\")+COUNTIFS(Sessions!$F$2:$F," + id + ",Sessions!$D$2:$D,\"In progress\",Sessions!$C$2:$C,\"<\"&" + idle + ")",
-      "=COUNTIFS(Sessions!$F$2:$F," + id + ",Sessions!$D$2:$D,\"In progress\",Sessions!$C$2:$C,\">=\"&" + live + ")",
+      "=COUNTUNIQUEIFS(Events!$B$2:$B,Events!$E$2:$E," + id + ",Events!$C$2:$C,\"view\",Events!$B$2:$B,\"<>test-*\")",
+      "=COUNTUNIQUEIFS(Events!$B$2:$B,Events!$E$2:$E," + id + ",Events!$C$2:$C,\"answer\",Events!$B$2:$B,\"<>test-*\")",
+      "=COUNTIFS(Sessions!$A$2:$A,\"<>test-*\",Sessions!$F$2:$F," + id + ",Sessions!$D$2:$D,\"Dropped\")+COUNTIFS(Sessions!$A$2:$A,\"<>test-*\",Sessions!$F$2:$F," + id + ",Sessions!$D$2:$D,\"In progress\",Sessions!$C$2:$C,\"<\"&" + idle + ")",
+      "=COUNTIFS(Sessions!$A$2:$A,\"<>test-*\",Sessions!$F$2:$F," + id + ",Sessions!$D$2:$D,\"In progress\",Sessions!$C$2:$C,\">=\"&" + live + ")",
       "=IFERROR(G" + row + "/E" + row + ",0)",
       "=IFERROR(E" + row + "/$C$6,0)",
       "=SPARKLINE(J" + row + ",{\"charttype\",\"bar\";\"max\",1;\"color1\",\"" + B.blue + "\"})",
-      "=IFERROR(ROUND(MEDIAN(FILTER(Events!$H$2:$H,Events!$E$2:$E=" + id + ",Events!$C$2:$C=\"answer\"))/1000,0),\"\")",
+      "=IFERROR(ROUND(MEDIAN(FILTER(Events!$H$2:$H,Events!$E$2:$E=" + id + ",Events!$C$2:$C=\"answer\",LEFT(Events!$B$2:$B,5)<>\"test-\"))/1000,0),\"\")",
       "=IF(G" + row + "=0,\"\",IF(I" + row + "=MAX($I$" + first + ":$I$" + lastRow + "),\"🚨 Biggest leak\",IF(I" + row + ">=0.1,\"⚠️ Watch\",\"\")))"];
   });
   sh.getRange(first, 2, rows.length, head.length).setFormulas(rows);
@@ -1007,40 +1309,49 @@ function refreshDashboard() {
   const p = PropertiesService.getScriptProperties();
   p.setProperty("dirty", "0");
   const data = readData_(ss);
-  const M = analyze_(data.R, data.S, new Date());
+  const M = analyze_(data.R, data.S, new Date(), data.tests);
   renderOverview_(ss, M, data);
   renderPain_(ss, M);
+  renderAfter_(ss, M);
   renderPrefs_(ss, M);
   renderStrategy_(ss, M);
   renderInsights_(ss, M);
+  renderQuality_(ss, M);
   p.setProperty("lastRefresh", String(Date.now()));
 }
 
+function isTest_(sid) { return String(sid).indexOf(TEST_PREFIX) === 0; }
+
+/** Loads completed responses (R) and visitor sessions (S). Test records are counted, then left out of every result. */
 function readData_(ss) {
   const rs = ss.getSheetByName(T.responses);
-  const R = [];
+  const R = [], tests = { responses: 0, sessions: 0 };
   if (rs.getLastRow() > 1) {
     const v = rs.getRange(1, 1, rs.getLastRow(), rs.getLastColumn()).getValues();
     const h = v[0];
     const ix = {}; h.forEach(function (k, i) { ix[k] = i; });
     v.slice(1).forEach(function (row) {
+      if (isTest_(row[ix.sid])) { tests.responses++; return; }
       let a = {};
       try { a = JSON.parse(row[ix.answers_json] || "{}"); } catch (e) { a = {}; }
       R.push({ a: a, sid: row[ix.sid], at: row[ix.submitted_at], persona: row[ix.persona] || "The Globe Trotter",
-        minutes: Number(row[ix.minutes_taken]) || null, device: row[ix.device] || "unknown", source: row[ix.source] || "direct" });
+        minutes: Number(row[ix.minutes_taken]) || null, device: row[ix.device] || "unknown", source: row[ix.source] || "direct",
+        version: String((ix.version !== undefined && row[ix.version]) || a.form_version || "1") });
     });
   }
   const ssn = ss.getSheetByName(T.sessions);
   const Sx = [];
   if (ssn.getLastRow() > 1) {
-    ssn.getRange(2, 1, ssn.getLastRow() - 1, SESSION_HEAD.length).getValues().forEach(function (r) {
+    ssn.getRange(2, 1, ssn.getLastRow() - 1, Math.min(SESSION_HEAD.length, ssn.getLastColumn())).getValues().forEach(function (r) {
+      if (isTest_(r[S.sid])) { tests.sessions++; return; }
       let a = {};
       try { a = JSON.parse(r[S.answers_json] || "{}"); } catch (e) { a = {}; }
       Sx.push({ sid: r[S.sid], first: r[S.first_seen], last: r[S.last_seen], status: r[S.status], stopQid: r[S.stopped_at_qid],
-        stopStage: r[S.stopped_at_stage], device: r[S.device] || "unknown", source: r[S.source] || "direct", persona: r[S.persona] || "", a: a });
+        stopStage: r[S.stopped_at_stage], device: r[S.device] || "unknown", source: r[S.source] || "direct", persona: r[S.persona] || "", a: a,
+        version: String(r[S.version] || "1") });
     });
   }
-  return { R: R, S: Sx };
+  return { R: R, S: Sx, tests: tests };
 }
 
 /* ============================== analysis (pure) ============================== */
@@ -1078,13 +1389,15 @@ function segment_(r) {
   if (p === "Leisure holiday") return "Leisure";
   return "Other";
 }
+/** Menu-preference score for the bonus-round idea ranking. It shows relative appeal within the shown menu, not pain or demand. */
 function featureScores_(R) {
-  const id = "features_top3", opts = CAT_BY_ID[id].opts;
+  const id = "features_top3", ex = CAT_BY_ID[id].exclusive || [];
+  const opts = CAT_BY_ID[id].opts.filter(function (o) { return ex.indexOf(o) < 0; });
   const base = answered_(R, id).length;
   return opts.map(function (o) {
     let score = 0, top3 = 0, first = 0;
     R.forEach(function (r) {
-      const pos = arr_(r.a[id]).indexOf(o);
+      const pos = arr_(r.a[id]).filter(function (x) { return ex.indexOf(x) < 0; }).indexOf(o);
       if (pos >= 0) { score += 3 - pos; top3++; if (pos === 0) first++; }
     });
     return { f: o, score: score, idx: base ? score / (base * 3) * 100 : 0, top3: pct_(top3, base), first: pct_(first, base) };
@@ -1092,27 +1405,43 @@ function featureScores_(R) {
 }
 function addonsCount_(r) { return arr_(r.a.addons).filter(function (x) { return x !== "None, thanks"; }).length; }
 function aiCount_(r) { return arr_(r.a.ai_tasks).filter(function (x) { return x.indexOf("None") !== 0; }).length; }
-function paysConcierge_(r) { return r.a.concierge_pay && r.a.concierge_pay !== "No, it should be free"; }
+function paysConcierge_(r) { return !!r.a.concierge_pay && ["No, it should be free", "Not sure", "It wouldn't be my decision"].indexOf(r.a.concierge_pay) < 0; }
+const NO_TRIP_ISSUE = ["No inconvenience at all", "Can't recall"];
+function tripIssues_(r) { return arr_(r.a.trip_issue).filter(function (x) { return NO_TRIP_ISSUE.indexOf(x) < 0; }); }
+/** The incident the person said affected them most: asked directly when they had several, implied when they had one. */
+function worst_(r) {
+  if (r.a.trip_worst) return r.a.trip_worst;
+  const t = tripIssues_(r);
+  return t.length === 1 ? t[0] : null;
+}
+function corporate_(r) {
+  return ["Work or client meetings", "Company offsite, conference or incentive trip", "Mix of work and leisure"].indexOf(r.a.purpose) >= 0 ||
+    ["My employer (including reimbursement)", "Shared between employer and travellers"].indexOf(r.a.payer) >= 0;
+}
+function amended_(r) { return arr_(r.a.amend).some(function (x) { return ["No, nothing changed", "Can't recall"].indexOf(x) < 0; }); }
+function story_(v) { const t = String(v || "").trim(); return t.length >= 25 ? t : ""; }
+/** "n of N" label for a base. */
+function nN_(n, N) { return n + " of " + N; }
 
 const PAIN_TO_FEATURE = [
   ["pre_issue", "Visa or entry rules", "Visa and document checklist with reminders"],
-  ["pre_issue", "Flight changes or new timings", "Live disruption alerts with instant rebooking"],
-  ["pre_issue", "Forex or payment info", "Best-rate forex and card tips"],
+  ["pre_issue", "Flight changes or new timings", "Live disruption alerts with rebooking help"],
+  ["pre_issue", "Forex or payment info", "Forex and card tips"],
   ["pre_issue", "SIM, eSIM or roaming", "One-tap eSIM setup"],
   ["pre_issue", "Insurance documents", "Travel, medical and self-drive insurance"],
   ["pre_issue", "Final itinerary or vouchers", "A day plan that adapts to weather and delays"],
   ["pre_issue", "Airport pickup details", "24/7 human concierge on WhatsApp"],
-  ["trip_issue", "Flight delay or cancellation", "Live disruption alerts with instant rebooking"],
+  ["trip_issue", "Flight delay or cancellation", "Live disruption alerts with rebooking help"],
   ["trip_issue", "Group coordination chaos", "A group chat with an AI trip admin"],
   ["trip_issue", "Splitting bills", "Built-in bill splitting"],
   ["trip_issue", "Couldn't get bookings for food or activities", "An AI that calls restaurants and books tables"],
-  ["trip_issue", "Payment or forex trouble", "Best-rate forex and card tips"],
+  ["trip_issue", "Payment or forex trouble", "Forex and card tips"],
   ["trip_issue", "No data or connectivity", "One-tap eSIM setup"],
   ["trip_issue", "Transfer late or didn't show", "24/7 human concierge on WhatsApp"],
   ["trip_issue", "Hotel not as promised", "24/7 human concierge on WhatsApp"]
 ];
 
-function analyze_(R, Sx, now) {
+function analyze_(R, Sx, now, tests) {
   const M = { n: R.length, now: now, demo: R.filter(function (r) { return String(r.sid).indexOf("demo-") === 0; }).length };
   const n = R.length;
 
@@ -1196,14 +1525,16 @@ function analyze_(R, Sx, now) {
   // trip_issue is multi-select: a person can have several headaches, or one of the NO_ISSUE answers.
   const hadIssue = function (r) { return arr_(r.a.trip_issue).some(function (x) { return NO_ISSUE.indexOf(x) < 0; }); };
   M.tripNone = pct_(R.filter(function (r) { return arr_(r.a.trip_issue).length && !hadIssue(r); }).length, ti.base);
+  // Severity, resolution and follow-ups describe the incident that affected them MOST, so they are read
+  // only from people whose main incident is this one. "People" counts everyone who had it at all.
   M.tripIssue = ti.rows.filter(function (x) { return NO_ISSUE.indexOf(x[0]) < 0; }).map(function (x) {
-    const hit = R.filter(function (r) { return has_(r, "trip_issue", x[0]); });
-    const sev = mean_(hit.map(function (r) { return scaleNum_(r.a.trip_sev); }));
-    const fixed = pct_(hit.filter(function (r) { return r.a.trip_resolved === "Yes, fully"; }).length, hit.filter(function (r) { return r.a.trip_resolved; }).length);
-    const fu = mean_(hit.map(function (r) { return typeof r.a.trip_followups === "number" ? r.a.trip_followups : null; }));
+    const main = R.filter(function (r) { return worst_(r) === x[0]; });
+    const sev = mean_(main.map(function (r) { return scaleNum_(r.a.trip_sev); }));
+    const fixed = pct_(main.filter(function (r) { return r.a.trip_resolved === "Yes, fully"; }).length, main.filter(function (r) { return r.a.trip_resolved; }).length);
+    const fu = mean_(main.map(function (r) { return typeof r.a.trip_followups === "number" ? r.a.trip_followups : null; }));
     const opp = x[2] * (sev || 0) / 5 * 100;
-    return [x[0], x[1], x[2], sev, fixed, fu, opp];
-  }).sort(function (a, b) { return b[6] - a[6]; });
+    return [x[0], x[1], x[2], main.length, sev, fixed, fu, opp];
+  }).sort(function (a, b) { return b[7] - a[7]; });
   const withIssue = R.filter(hadIssue);
   M.tripHit = dist_(withIssue, "trip_hit", null, true);
   M.tripSev = scaleDist_(R, "trip_sev");
@@ -1214,6 +1545,7 @@ function analyze_(R, Sx, now) {
       pct_(who.filter(function (r) { return r.a.trip_resolved === "Yes, fully"; }).length, who.length),
       mean_(who.map(function (r) { return typeof r.a.trip_followups === "number" ? r.a.trip_followups : null; }))];
   }).sort(function (a, b) { return b[1] - a[1]; });
+  M.contactBase = answered_(withIssue, "trip_contact").length;
   M.followups = mean_(withIssue.map(function (r) { return typeof r.a.trip_followups === "number" ? r.a.trip_followups : null; }));
   M.delightWho = dist_(R, "delight_who", null, true);
   M.delightWhat = dist_(R, "delight_what", null, true);
@@ -1230,13 +1562,12 @@ function analyze_(R, Sx, now) {
   M.addons = dist_(R, "addons", null, true);
   M.upsell = dist_(R, "upsell_timing", null, true);
   M.channel = dist_(R, "channel", null, true);
-  M.msgFreq = dist_(R, "msg_freq");
   M.support = dist_(R, "support_pref", null, true);
-  M.dataShare = dist_(R, "data_share");
   M.group = dist_(R.filter(function (r) { return !has_(r, "companions", "I travelled alone"); }), "group_friction", null, true);
 
   /* ---------- high: strategy ---------- */
   M.features = featureScores_(R);
+  M.featureBase = answered_(R, "features_top3").length;
   M.personasPresent = PERSONAS.filter(function (p) { return R.some(function (r) { return r.persona === p; }); });
   const topF = M.features.slice(0, 7).map(function (x) { return x.f; });
   M.featureByPersona = { cols: topF, rows: M.personasPresent.map(function (p) {
@@ -1286,9 +1617,10 @@ function analyze_(R, Sx, now) {
     const pain = pct_(R.filter(function (r) { return has_(r, m[0], m[1]); }).length, base);
     const demand = fIdx[m[2]] ? fIdx[m[2]].top3 : 0;
     let signal = "Low priority";
-    if (pain >= 0.15 && demand >= 0.25) signal = "✅ Validated: build it";
-    else if (pain >= 0.15) signal = "🕳️ Hidden need: solve it quietly";
-    else if (demand >= 0.25) signal = "✨ Aspiration: market it";
+    // Labels describe what the two numbers show, not proof: interviews and real behaviour decide what gets built.
+    if (pain >= 0.15 && demand >= 0.25) signal = "✅ Both line up: explore first";
+    else if (pain >= 0.15) signal = "🕳️ Reported problem, low idea appeal";
+    else if (demand >= 0.25) signal = "✨ Idea appeal, few reported problems";
     return [m[1] + (m[0] === "pre_issue" ? "  (before trip)" : "  (during trip)"), pain, m[2], demand, signal];
   }).sort(function (a, b) { return (b[1] + b[3]) - (a[1] + a[3]); });
   M.segments = ["Business", "Bleisure", "Leisure"].map(function (seg) {
@@ -1307,10 +1639,96 @@ function analyze_(R, Sx, now) {
   /* ---------- voice of traveller ---------- */
   M.quotes = [];
   R.forEach(function (r) {
-    [["pre_impact_story", "Before the trip", r.a.pre_impact], ["trip_sev_story", "During the trip: " + arr_(r.a.trip_issue).join(", "), r.a.trip_sev], ["delight_what_story", "Delight: " + (r.a.delight_who || ""), ""]]
-      .forEach(function (k) { const t = String(r.a[k[0]] || "").trim(); if (t.length > 12) M.quotes.push([r.at, r.persona, k[1], k[2] || "", t]); });
+    [["pre_impact_story", "Before the trip", r.a.pre_impact], ["pre_pain_story", "Hassle: " + (r.a.pre_pain || ""), ""],
+     ["amend_outcome_story", "Booking change: " + (r.a.amend_outcome || ""), ""],
+     ["trip_sev_story", "During the trip: " + (worst_(r) || arr_(r.a.trip_issue).join(", ")), r.a.trip_sev], ["delight_what_story", "Delight: " + (r.a.delight_who || ""), ""]]
+      .forEach(function (k) { const t = String(r.a[k[0]] || "").trim(); if (t.length > 12) M.quotes.push([r.at, r.persona, k[1], k[2] || "", t, r.sid, r.version]); });
   });
   M.quotes.sort(function (a, b) { return (b[0] instanceof Date ? b[0].getTime() : 0) - (a[0] instanceof Date ? a[0].getTime() : 0); });
+
+  /* ---------- revised questionnaire (v2): what actually happened ---------- */
+  const v2 = R.filter(function (r) { return r.version !== "1"; });
+  M.v2n = v2.length;
+  // booking changes after confirmation
+  M.amend = dist_(R, "amend", null, true);
+  const am = R.filter(amended_);
+  M.amendedN = am.length;
+  M.amendOutcome = dist_(am, "amend_outcome");
+  M.amendApprover = dist_(am, "amend_approver", null, true);
+  // incidents: the one that affected them most, rough magnitude, response and fix times
+  const W = R.filter(function (r) { return worst_(r); });
+  M.worst = { base: W.length, rows: CAT_BY_ID.trip_worst.opts.map(function (o) { const k = W.filter(function (r) { return worst_(r) === o; }).length; return [o, k, pct_(k, W.length)]; })
+    .filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }) };
+  M.tripTime = dist_(withIssue, "trip_time");
+  M.tripMoney = dist_(withIssue, "trip_money");
+  M.ack = dist_(withIssue, "trip_ack");
+  M.fixTime = dist_(withIssue, "trip_fix_time");
+  M.contactedN = withIssue.filter(function (r) { return r.a.trip_followups !== undefined; }).length;
+  const fuVals = withIssue.map(function (r) { return r.a.trip_followups; }).filter(function (v) { return v !== undefined && v !== ""; });
+  const fuN = fuVals.length;
+  M.followBands = [["Zero: sorted on first contact", function (v) { return v === 0; }], ["1 to 2", function (v) { return v >= 1 && v <= 2; }],
+    ["3 to 5", function (v) { return v >= 3 && v <= 5; }], ["6 or more", function (v) { return v >= 6; }], ["Can't recall", function (v) { return typeof v !== "number"; }]]
+    .map(function (b) { const k = fuVals.filter(function (v) { return typeof v === "number" ? b[0] !== "Can't recall" && b[1](v) : b[0] === "Can't recall"; }).length; return [b[0], k, pct_(k, fuN)]; });
+  M.followN = fuN;
+  M.offline = dist_(R, "offline");
+  M.offlineWhat = dist_(R.filter(function (r) { return r.a.offline === "Yes"; }), "offline_what", null, true);
+  M.delightN = answered_(R, "delight_what").length;
+  // after the trip
+  M.extrasBought = dist_(R, "extras_bought", null, true);
+  M.extrasWho = dist_(R, "extras_who");
+  M.after = dist_(R, "after_actions", null, true);
+  M.groupN = R.filter(function (r) { return arr_(r.a.companions).length && !has_(r, "companions", "I travelled alone"); }).length;
+  // corporate context: payer is not approver
+  const corp = R.filter(corporate_);
+  M.corpN = corp.length;
+  M.approver = dist_(corp, "approver");
+  M.payerApprover = { cols: CAT_BY_ID.approver.opts, rows: CAT_BY_ID.payer.opts.map(function (p) {
+    const g = corp.filter(function (r) { return r.a.payer === p && r.a.approver; });
+    return [p, g.length].concat(CAT_BY_ID.approver.opts.map(function (o) { return g.filter(function (r) { return r.a.approver === o; }).length; }));
+  }).filter(function (x) { return x[1] > 0; }) };
+  M.segmentN = ["Business", "Bleisure", "Leisure", "Other"].map(function (s) { return [s, R.filter(function (r) { return segment_(r) === s; }).length]; });
+  // bonus round (concept test): exposure and opt-in. v1 respondents all saw these questions.
+  const offered = R.filter(function (r) { return r.version !== "1" && r.a.bonus_optin; });
+  M.bonus = { offered: offered.length, yes: offered.filter(function (r) { return r.a.bonus_optin === "Yes, show me"; }).length,
+    v1: R.filter(function (r) { return r.version === "1"; }).length };
+  // interview recruitment: opt-in is not product demand, and two preferred slots are not a booking
+  const fuAns = R.filter(function (r) { return r.a.followup; });
+  const yes = fuAns.filter(function (r) { return r.a.followup === "Yes, happy to chat"; });
+  M.recruit = [["Asked about a 15-minute chat", fuAns.length], ["Said yes", yes.length],
+    ["Left a contact number", yes.filter(function (r) { return String(r.a.contact_phone || "").replace(/\D/g, "").length >= 8; }).length],
+    ["Gave two preferred times", yes.filter(function (r) { return r.a.slot1 && r.a.slot2; }).length],
+    ["Interview confirmed", "Not tracked here"], ["Interview completed", "Not tracked here"]];
+  // evidence quality: keep explicit no-issue, can't recall, not shown and skipped apart
+  const q = function (label, value, note) { return [label, value, note || ""]; };
+  const askedTrip = answered_(R, "trip_issue");
+  const incidentN = withIssue.length;
+  const usable = withIssue.filter(function (r) { return story_(r.a.trip_sev_story); }).length;
+  const partyAll = R.filter(function (r) { return r.a.party !== undefined; });
+  M.quality = [
+    q("Completed responses analysed", M.n, "Test records and anything before the first response are not included."),
+    q("Test records left out", tests ? tests.responses + " completed, " + tests.sessions + " sessions" : "0", "From links with ?test=1. Remove them from the menu once checked."),
+    q("Demo responses mixed in", M.demo, M.demo ? "Remove them from the ✈️ Trip Debrief menu before sharing numbers." : ""),
+    q("Questionnaire v1 (original)", R.length - v2.length, "Answers kept as they were given. Fields added in v2 show as not collected for these."),
+    q("Questionnaire v2 (revised)", v2.length, "Current version."),
+    q("Answered the in-trip problem question", nN_(askedTrip.length, M.n), ""),
+    q("Had at least one problem", nN_(incidentN, askedTrip.length), "Of those who answered."),
+    q("Explicitly said no inconvenience", nN_(R.filter(function (r) { return has_(r, "trip_issue", "No inconvenience at all"); }).length, askedTrip.length), "An answer, not missing data."),
+    q("Couldn't recall", nN_(R.filter(function (r) { return has_(r, "trip_issue", "Can't recall"); }).length, askedTrip.length), "Kept apart from no inconvenience."),
+    q("Problems with a usable account (25+ characters)", nN_(usable, incidentN), "Only typed words count; prompts are never inserted."),
+    q("Problems without an account", nN_(incidentN - usable, incidentN), "Good candidates for the 15-minute interview."),
+    q("Main incident identified", nN_(W.length, incidentN), "Asked directly when there were several; implied when there was one."),
+    q("Follow-up count: number given", nN_(fuVals.filter(function (v) { return typeof v === "number"; }).length, M.contactedN), "Zero is a real answer here."),
+    q("Follow-up count: can't recall", nN_(fuVals.filter(function (v) { return typeof v !== "number"; }).length, M.contactedN), "Not the same as zero."),
+    q("Party size confirmed by the traveller (v2)", nN_(partyAll.filter(function (r) { return r.version !== "1"; }).length, partyAll.length), "v1 started at a default of 2, so v1 party sizes may be untouched defaults."),
+    q("Trip spend given as an amount band", nN_(R.filter(function (r) { return /₹/.test(r.a.spend || ""); }).length, M.n), "Unknown or declined is not low spend; it is shown separately."),
+    q("Trip spend unknown or declined", nN_(R.filter(function (r) { return r.a.spend && !/₹/.test(r.a.spend); }).length, M.n), ""),
+    q("Trip spend skipped", nN_(R.filter(function (r) { return !r.a.spend; }).length, M.n), "Optional question."),
+    q("Booking changes asked (v2 only)", M.v2n ? nN_(answered_(v2, "amend").length, M.v2n) : "Not collected yet", ""),
+    q("Took the bonus round (v2)", M.bonus.offered ? nN_(M.bonus.yes, M.bonus.offered) : "Not collected yet", "Bonus answers are ideas, analysed apart from what happened."),
+    q("Stories shared across all questions", M.quotes.length, "See 💡 Insights → Voice of the traveller, each linked to its session id.")
+  ];
+  M.notCollected = ["amend", "amend_outcome", "approver", "trip_worst", "trip_time", "trip_money", "trip_ack", "trip_fix_time", "offline", "extras_bought", "after_actions", "bonus_optin"]
+    .map(function (id) { const n = answered_(R, id).length; return [CAT_BY_ID[id].title, n ? n : "Not collected yet"]; });
 
   M.insights = insights_(M);
   return M;
@@ -1331,7 +1749,7 @@ function insights_(M) {
     add("Status", "⏳", "No completed responses yet", "Insights appear after the first completed response. Use ✈️ Trip Debrief → Load demo data to preview the dashboard.");
     return out;
   }
-  if (M.n < 20) add("Status", "🧪", "Early read: " + M.n + " response" + (M.n === 1 ? "" : "s"), "Treat percentages as directional until you have 20-30 responses per segment.");
+  if (M.n < 20) add("Status", "🧪", "Early read: " + M.n + " response" + (M.n === 1 ? "" : "s"), "Use counts, not percentages, until you have 20-30 responses per segment. See ✅ Research quality.");
   if (M.demo) add("Status", "🎭", M.demo + " demo responses are mixed in", "Remove them from the ✈️ Trip Debrief menu before you share numbers.");
 
   // funnel
@@ -1345,48 +1763,42 @@ function insights_(M) {
   // pain
   const pre = top_(M.preIssue, ["None", "Can't recall"]);
   if (pre) add("Mid", "🛂", "Top pre-trip gap: " + pre[0] + " (" + P_(pre[2]) + ")", P_(M.preNone) + " said nothing was missing. Average prep disruption: " + (M.preImpact.avg ? M.preImpact.avg.toFixed(1) + "/5" : "–") + ".");
+  const wt = M.worst.rows[0];
+  if (wt) add("Mid", "🎯", "Most common main incident: " + wt[0] + " (" + wt[1] + " of " + M.worst.base + ")", "Share of reported main incidents in this sample, not how often it happens in the market.");
   if (M.tripIssue.length) {
     const t = M.tripIssue[0];
-    add("Mid", "🔥", "Biggest opportunity: " + t[0], P_(t[2]) + " hit it, average severity " + (t[3] ? t[3].toFixed(1) : "–") + "/5, only " + P_(t[4]) + " fully resolved. Opportunity score " + Math.round(t[6]) + ".");
+    add("Mid", "🔥", "Highest reported impact: " + t[0], t[1] + " of " + M.tripIssueBase + " had it. Among the " + t[3] + " for whom it was the main incident: severity " + (t[4] ? t[4].toFixed(1) : "–") + "/5, " + P_(t[5]) + " fully resolved.");
   }
-  if (M.followups !== null) add("Mid", "📞", "People chased " + M.followups.toFixed(1) + " times on average to fix a problem",
-    (function () { const c = M.contacts.filter(function (x) { return x[1] >= 2 && x[0].indexOf("Nobody") < 0; }).sort(function (a, b) { return a[3] - b[3]; })[0]; return c ? "Worst resolution: " + c[0] + " (" + P_(c[3]) + " fully resolved)." : ""; })());
+  if (M.amendedN) {
+    const ao = top_(M.amendOutcome);
+    add("Mid", "🔁", M.amendedN + " of " + M.amend.base + " asked to change the booking after confirmation", ao ? "Most common outcome: “" + ao[0] + "” (" + ao[1] + " of " + M.amendOutcome.base + ")." : "");
+  }
+  const ak = top_(M.ack);
+  if (ak) add("Mid", "⏱️", "Most common time to a first response: " + ak[0] + " (" + ak[1] + " of " + M.ack.base + ")", "Self-reported rough times. Useful for direction, not an SLA measurement.");
+  if (M.followN) add("Mid", "📞", (M.followBands[0][1]) + " of " + M.followN + " sorted it on first contact; " + (M.followBands[2][1] + M.followBands[3][1]) + " had to chase 3 or more times",
+    (function () { const c = M.contacts.filter(function (x) { return x[1] >= 2 && x[0].indexOf("Nobody") < 0; }).sort(function (a, b) { return a[3] - b[3]; })[0]; return c ? "Lowest full resolution: " + c[0] + " (" + P_(c[3]) + " of " + c[1] + ")." : ""; })());
   const dw = top_(M.delightWhat);
-  if (dw) add("Mid", "💛", "What delights most: “" + dw[0] + "” (" + P_(dw[2]) + ")", "Design the post-booking experience around this moment.");
+  if (dw) add("Mid", "💛", "Most valued help: “" + dw[0] + "” (" + dw[1] + " of " + M.delightWhat.base + ")", "Worth preserving. Check the stories in Voice of the traveller for why it mattered.");
+  const xb = top_(M.extrasBought, ["None", "Tried to buy, but couldn't"]);
+  if (xb) add("Mid", "🛍️", "Most bought extra after booking: " + xb[0] + " (" + xb[1] + " of " + M.extrasBought.base + ")", "Actual purchases. Kept apart from the bonus-round wish list.");
 
-  // preferences
-  M.tot.forEach(function (t) {
-    if (t[4] >= 5 && Math.abs(t[1] - t[2]) >= 0.3) add("Mid", "⚖️", (t[1] > t[2] ? t[0] : t[3]) + " wins " + P_(Math.max(t[1], t[2])) + " to " + P_(Math.min(t[1], t[2])), "Clear preference in “" + t[0] + " vs " + t[3] + "”.");
-  });
-  const ch = top_(M.channel), ut = top_(M.upsell), ad = top_(M.addons, ["None, thanks"]);
-  if (ch) add("Mid", "💬", "Reach them on " + ch[0] + " (" + P_(ch[2]) + ")", "Most common message tolerance: " + ((top_(M.msgFreq) || ["–"])[0]) + ".");
-  if (ad && ut) add("Mid", "🛍️", "Most wanted add-on: " + ad[0] + " (" + P_(ad[2]) + ")", "Best moment to offer: " + ut[0] + ". " + P_((M.upsell.rows.filter(function (x) { return x[0].indexOf("Never") === 0; })[0] || [0, 0, 0])[2]) + " never want offers.");
-
-  // strategy
+  // bonus round: ideas, analysed separately and never presented as demand
+  const bq = " (bonus round, " + (M.bonus.yes + M.bonus.v1) + " people)";
   if (M.features.length && M.features[0].score > 0) {
     const f = M.features;
-    add("High", "🏆", "#1 feature to build: " + f[0].f, "Priority index " + Math.round(f[0].idx) + "/100, in " + P_(f[0].top3) + " of top-3 lists. Next: " + f[1].f + ", then " + f[2].f + ".");
+    add("High", "🧪", "Most appealing idea: " + f[0].f + bq, "Menu-preference score " + Math.round(f[0].idx) + "/100. Appeal within the menu shown, not validated demand. Next: " + f[1].f + ".");
   }
   const delegate = M.ai.rows.filter(function (x) { return x[0].indexOf("None") !== 0; });
   if (delegate.length) {
     const hi = delegate[0], lo = delegate[delegate.length - 1];
-    add("High", "🤖", "AI trust ladder: " + P_(hi[2]) + " let AI “" + hi[0].toLowerCase() + "”, only " + P_(lo[2]) + " let it “" + lo[0].toLowerCase() + "”",
-      P_(M.aiNone) + " want to approve everything. Design AI to monitor and suggest, and ask before it spends money or rebooks.");
+    add("High", "🤖", "AI comfort: " + P_(hi[2]) + " comfortable with “" + hi[0].toLowerCase() + "”, " + P_(lo[2]) + " with “" + lo[0].toLowerCase() + "”" + bq,
+      P_(M.aiNone) + " want to approve everything. A comfort level, not permission to act.");
   }
-  const dm = top_(M.disruption);
-  if (dm) add("High", "⚠️", "On a midnight cancellation, most want: “" + dm[0] + "” (" + P_(dm[2]) + ")", "Default the disruption flow to this behaviour and let others opt in.");
-  add("High", "💎", P_(M.wtpAny) + " would pay for a premium post-booking concierge",
-    (function () { const r = M.wtpBySpend.rows.filter(function (x) { return x[1] >= 3; }).sort(function (a, b) { return b[b.length - 1] - a[a.length - 1]; })[0]; return r ? "Highest willingness in the " + r[0] + " bracket (" + P_(r[r.length - 1]) + ")." : ""; })());
-  const val = M.painFeature.filter(function (x) { return x[4].indexOf("Validated") >= 0; });
-  const hid = M.painFeature.filter(function (x) { return x[4].indexOf("Hidden") >= 0; });
-  if (val.length) add("High", "✅", "Validated by both pain and demand: " + val.slice(0, 3).map(function (x) { return x[2]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join("; "), "These are your strongest case-study recommendations.");
-  if (hid.length) add("High", "🕳️", "Hidden needs: " + hid.slice(0, 2).map(function (x) { return x[0].replace(/\s+\(.*\)$/, ""); }).join("; "), "People suffer from these but don't ask for a feature. Solve them in the background.");
-  const segs = M.segments.filter(function (s) { return s.n >= 3; });
-  if (segs.length >= 2) {
-    const b = segs.filter(function (s) { return s.seg === "Business"; })[0], l = segs.filter(function (s) { return s.seg === "Leisure"; })[0];
-    if (b && l) add("High", "💼", "Business vs leisure: direct flights " + P_(b.direct) + " vs " + P_(l.direct) + ", human agent " + P_(b.human) + " vs " + P_(l.human),
-      "Business top feature: " + b.topFeature + ". Leisure top feature: " + l.topFeature + ".");
-  }
+  if (M.wtp.base) add("High", "💎", P_(M.wtpAny) + " reacted positively to a paid concierge idea" + bq, "A hypothetical reaction, not a purchase. Check payer and approver before reading it as revenue.");
+  const val = M.painFeature.filter(function (x) { return x[4].indexOf("Both line up") >= 0; });
+  const hid = M.painFeature.filter(function (x) { return x[4].indexOf("low idea appeal") >= 0; });
+  if (val.length) add("High", "✅", "Reported problem and idea appeal line up: " + val.slice(0, 3).map(function (x) { return x[2]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join("; "), "Strong candidates to explore in interviews. Appeal is from the bonus round, so test before building.");
+  if (hid.length) add("High", "🕳️", "Reported problems with low idea appeal: " + hid.slice(0, 2).map(function (x) { return x[0].replace(/\s+\(.*\)$/, ""); }).join("; "), "People hit these but didn't pick the matching idea. Solve them quietly in service.");
   return out;
 }
 
@@ -1439,7 +1851,11 @@ function colA1_(c) { let s = ""; while (c > 0) { const m = (c - 1) % 26; s = Str
  */
 function block_(sh, r, spec) {
   const c = 2;
-  blockTitle_(sh, r, c, spec.title, spec.note);
+  // Every share is n/N: state N (and who it is) under the title whenever a base is supplied.
+  const note = spec.base !== undefined
+    ? (spec.note ? spec.note + "  " : "") + "N = " + spec.base + " " + (spec.baseLabel || "who answered") + ". People = n, share = n ÷ N."
+    : spec.note;
+  blockTitle_(sh, r, c, spec.title, note);
   const top = r + 2;
   let head = spec.head.slice(), rows = spec.rows.map(function (x) { return x.slice(); });
   if (!rows.length) rows = [["No data yet"].concat(head.slice(1).map(function () { return ""; }))];
@@ -1495,7 +1911,7 @@ function block_(sh, r, spec) {
 }
 
 function nav_(sh, ss, r) {
-  const tabs = [T.overview, T.dropoff, T.pain, T.prefs, T.strategy, T.insights, T.responses];
+  const tabs = [T.overview, T.dropoff, T.pain, T.after, T.prefs, T.strategy, T.insights, T.quality];
   const f = tabs.map(function (name) {
     const t = ss.getSheetByName(name);
     return t ? "=HYPERLINK(\"#gid=" + t.getSheetId() + "\",\"" + name + "\")" : "";
@@ -1519,26 +1935,26 @@ function renderOverview_(ss, M, data) {
   const rh = ss.getSheetByName(T.responses).getRange(1, 1, 1, ss.getSheetByName(T.responses).getLastColumn()).getValues()[0];
   const fu = colA1_(rh.indexOf("followup") + 1);
   kpis_(sh, 6, 2, [
-    ["Started", "=COUNTA(Sessions!$A$2:$A)", "#,##0"],
-    ["Completed", "=COUNTIF(Sessions!$D$2:$D,\"Completed\")", "#,##0"],
-    ["Completion rate", "=IFERROR(C7/(B7-COUNTIF(Sessions!$D$2:$D,\"Not eligible\")),0)", "0%"],
-    ["Live right now", "=COUNTIFS(Sessions!$D$2:$D,\"In progress\",Sessions!$C$2:$C,\">=\"&(NOW()-" + CFG.LIVE_MIN + "/1440))", "#,##0"],
-    ["Median minutes", "=IFERROR(MEDIAN(FILTER(Sessions!$M$2:$M,Sessions!$D$2:$D=\"Completed\")),0)", "0.0"],
-    ["Want a call", "=COUNTIF(Responses!$" + fu + "$2:$" + fu + ",\"Yes, happy to chat\")", "#,##0"]
+    ["Started", "=COUNTIFS(Sessions!$A$2:$A,\"?*\",Sessions!$A$2:$A,\"<>test-*\")", "#,##0"],
+    ["Completed", "=COUNTIFS(Sessions!$D$2:$D,\"Completed\",Sessions!$A$2:$A,\"<>test-*\")", "#,##0"],
+    ["Completion rate", "=IFERROR(C7/(B7-COUNTIFS(Sessions!$D$2:$D,\"Not eligible\",Sessions!$A$2:$A,\"<>test-*\")),0)", "0%"],
+    ["Live right now", "=COUNTIFS(Sessions!$A$2:$A,\"<>test-*\",Sessions!$D$2:$D,\"In progress\",Sessions!$C$2:$C,\">=\"&(NOW()-" + CFG.LIVE_MIN + "/1440))", "#,##0"],
+    ["Median minutes", "=IFERROR(MEDIAN(FILTER(Sessions!$M$2:$M,Sessions!$D$2:$D=\"Completed\",LEFT(Sessions!$A$2:$A,5)<>\"test-\")),0)", "0.0"],
+    ["Want a call", "=COUNTIFS(Responses!$" + fu + "$2:$" + fu + ",\"Yes, happy to chat\",Responses!$B$2:$B,\"<>test-*\")", "#,##0"]
   ]);
   let r = 10;
   r = block_(sh, r, { title: "Responses over the last 14 days", note: "Started vs completed per day.", head: ["Day", "Started", "Completed"],
     rows: M.daily, fmt: ["text", "int", "int"], chart: { type: "COLUMN", values: [1, 2], legend: true, title: "Started vs completed" } });
-  r = block_(sh, r, { title: "Traveller types", note: "Persona assigned from who they travelled with and why.", head: ["Persona", "People", "Share"],
+  r = block_(sh, r, { title: "Traveller types", note: "Persona assigned from who they travelled with and why: a working hypothesis, not a validated segment. Median party size " + (M.party.median || "–") + " (v1 started at a default of 2).", base: M.n, baseLabel: "completed responses", head: ["Persona", "People", "Share"],
     rows: M.persona, fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "PIE", values: [1] } });
-  r = block_(sh, r, { title: "Main reason for the trip", head: ["Purpose", "People", "Share"], rows: D3(M.purpose), fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "BAR", values: [1] } });
-  r = block_(sh, r, { title: "Who they travelled with", note: "Multi-select, so shares add up to more than 100%.", head: ["Companions", "People", "Share"], rows: D3(M.companions), fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "BAR", values: [1] } });
-  r = block_(sh, r, { title: "Trips abroad in the last 12 months", head: ["Trips", "People", "Share"], rows: D3(M.tripCount), fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "COLUMN", values: [1] } });
-  r = block_(sh, r, { title: "Total trip spend", note: "Optional question; share is of those who answered.", head: ["Spend", "People", "Share"], rows: D3(M.spend), fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "BAR", values: [1] } });
-  r = block_(sh, r, { title: "Top destinations", head: ["Country", "People", "Share"], rows: D3(M.dest).filter(function (x) { return x[1] > 0; }).slice(0, 12), fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "BAR", values: [1] } });
-  r = block_(sh, r, { title: "How the trip was arranged", head: ["Arranged via", "People", "Share"], rows: D3(M.arranged), fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "BAR", values: [1] } });
-  r = block_(sh, r, { title: "Travel companies used", head: ["Company", "People", "Share"], rows: D3(M.agency).filter(function (x) { return x[1] > 0; }), fmt: ["text", "int", "pct"], bar: { col: 2 } });
-  r = block_(sh, r, { title: "Planning role and who paid", head: ["Answer", "People", "Share"], rows: D3(M.role).concat([["", "", ""]]).concat(D3(M.payer)), fmt: ["text", "int", "pct"] });
+  r = block_(sh, r, { title: "Main reason for the trip", head: ["Purpose", "People", "Share"], rows: D3(M.purpose), base: M.purpose.base, fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "BAR", values: [1] } });
+  r = block_(sh, r, { title: "Who they travelled with", note: "Multi-select, so shares add up to more than 100%. Colleagues don't automatically mean a work trip.", head: ["Companions", "People", "Share"], rows: D3(M.companions), base: M.companions.base, fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "BAR", values: [1] } });
+  r = block_(sh, r, { title: "Trips abroad in a typical year", note: "Optional. One trip doesn't make someone a first-time traveller.", head: ["Trips", "People", "Share"], rows: D3(M.tripCount), base: M.tripCount.base, fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "COLUMN", values: [1] } });
+  r = block_(sh, r, { title: "Total trip spend, whole party", note: "Optional. Unknown or declined is shown as its own answer, never as low spend.", head: ["Spend", "People", "Share"], rows: D3(M.spend), base: M.spend.base, fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "BAR", values: [1] } });
+  r = block_(sh, r, { title: "Top destinations", head: ["Country", "People", "Share"], rows: D3(M.dest).filter(function (x) { return x[1] > 0; }).slice(0, 12), base: M.dest.base, fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "BAR", values: [1] } });
+  r = block_(sh, r, { title: "How the trip was arranged", head: ["Arranged via", "People", "Share"], rows: D3(M.arranged), base: M.arranged.base, fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "BAR", values: [1] } });
+  r = block_(sh, r, { title: "Travel companies used", note: "Holiday Tribe is listed so its evidence can be separated from other providers.", head: ["Company", "People", "Share"], rows: D3(M.agency).filter(function (x) { return x[1] > 0; }), base: M.agency.base, fmt: ["text", "int", "pct"], bar: { col: 2 } });
+  r = block_(sh, r, { title: "Planning role and who paid", note: "Planning a trip isn't the same as approving it, and the payer isn't always the approver (see 🧳 After & corporate).", head: ["Answer", "People", "Share"], rows: D3(M.role).concat([["", "", ""]]).concat(D3(M.payer)), fmt: ["text", "int", "pct"] });
   r = block_(sh, r, { title: "Completion by source", note: "Add ?utm_source=whatsapp (or linkedin, instagram…) to the link you share to fill this in.", head: ["Source", "Started", "Completed", "Completion"], rows: M.bySource, fmt: ["text", "int", "int", "pct"], bar: { col: 3, color: B.lagoon } });
   r = block_(sh, r, { title: "Completion by device", head: ["Device", "Started", "Completed", "Completion"], rows: M.byDevice, fmt: ["text", "int", "int", "pct"], bar: { col: 3, color: B.lagoon } });
   r = block_(sh, r, { title: "Completion by trip purpose", note: "Who drops off? Based on what people answered before leaving.", head: ["Purpose", "Started", "Completed", "Completion"], rows: M.dropByPurpose, fmt: ["text", "int", "int", "pct"], bar: { col: 3, color: B.lagoon } });
@@ -1548,27 +1964,96 @@ function renderOverview_(ss, M, data) {
 function renderPain_(ss, M) {
   const sh = sheet_(ss, T.pain);
   resetSheet_(sh);
-  layout_(sh, [20, 280, 90, 90, 90, 90, 90, 90, 20]);
+  layout_(sh, [20, 280, 90, 90, 90, 90, 90, 90, 90, 20]);
   stamp_(sh, M);
-  pageHead_(sh, "🔍 Pain points", "Mid-level view: what goes wrong between booking and coming home, how bad it is, and who fixes it. Base: " + M.n + " completed responses.");
+  pageHead_(sh, "🔍 Preparation, incidents and recovery", "What actually happened between booking and coming home: gaps, booking changes, the main incident, what it cost, and how it was fixed. Completed responses: " + M.n + ".");
   nav_(sh, ss, 4);
   let r = 6;
-  r = block_(sh, r, { title: "Before the trip: what was missing, unclear or late", note: P_(M.preNone) + " said nothing went wrong. Shares are of everyone who answered.",
-    head: ["Gap", "People", "Share"], rows: D3(M.preIssue).filter(function (x) { return x[0] !== "None" && x[0] !== "Can't recall"; }), fmt: ["text", "int", "pct"], bar: { col: 2, color: B.coral }, chart: { type: "BAR", values: [1], colors: [B.coral] } });
-  r = block_(sh, r, { title: "How much it shook up their prep", note: "Average " + (M.preImpact.avg ? M.preImpact.avg.toFixed(1) : "–") + " out of 5 (" + M.preImpact.n + " people).",
-    head: ["Impact", "People", "Share"], rows: M.preImpact.rows, fmt: ["text", "int", "pct"], bar: { col: 2, color: B.coral }, chart: { type: "COLUMN", values: [1], colors: [B.coral] } });
-  r = block_(sh, r, { title: "What they arranged after booking, and what was a hassle", note: "Hassle share = of people who arranged it and named a biggest hassle, how many picked this one.",
-    head: ["Item", "Arranged", "Share", "Biggest hassle"], rows: M.preSorted, fmt: ["text", "int", "pct", "pct"], bar: { col: 3, color: B.coral }, chart: { type: "BAR", values: [2, 3], legend: true, title: "Arranged vs biggest hassle" } });
-  r = block_(sh, r, { title: "During the trip: biggest headaches, ranked by opportunity", note: "Opportunity = share hit × average severity. " + P_(M.tripNone) + " had no inconvenience.",
-    head: ["Headache", "People", "Share", "Severity /5", "Fully fixed", "Avg follow-ups", "Opportunity"], rows: M.tripIssue,
-    fmt: ["text", "int", "pct", "dec1", "pct", "dec1", "int"], bar: { col: 6, max: 100, color: B.coral }, chart: { type: "BAR", values: [6], colors: [B.coral], title: "Opportunity score" }, chartCol: 11 });
-  r = block_(sh, r, { title: "How bad it was", note: "Average " + (M.tripSev.avg ? M.tripSev.avg.toFixed(1) : "–") + " out of 5.", head: ["Severity", "People", "Share"], rows: M.tripSev.rows, fmt: ["text", "int", "pct"], bar: { col: 2, color: B.coral }, chart: { type: "COLUMN", values: [1], colors: [B.coral] } });
-  r = block_(sh, r, { title: "What it cost them", head: ["Cost", "People", "Share"], rows: D3(M.tripHit), fmt: ["text", "int", "pct"], bar: { col: 2, color: B.coral }, chart: { type: "BAR", values: [1], colors: [B.coral] } });
-  r = block_(sh, r, { title: "Who they contacted, and did it work?", note: "Average follow-ups across everyone with a problem: " + (M.followups !== null ? M.followups.toFixed(1) : "–") + ".",
-    head: ["Contacted", "People", "Share", "Fully fixed", "Avg follow-ups"], rows: M.contacts.filter(function (x) { return x[1] > 0; }), fmt: ["text", "int", "pct", "pct", "dec1"], bar: { col: 3, color: B.lagoon }, chart: { type: "BAR", values: [3], colors: [B.lagoon], title: "Fully fixed, by who they contacted" } });
-  r = block_(sh, r, { title: "Did it get resolved?", head: ["Outcome", "People", "Share"], rows: D3(M.resolved), fmt: ["text", "int", "pct"], bar: { col: 2, color: B.lagoon }, chart: { type: "PIE", values: [1], colors: [B.lagoon, B.sun, B.coral, B.ink] } });
-  r = block_(sh, r, { title: "Who made them feel looked after", head: ["Who", "People", "Share"], rows: D3(M.delightWho), fmt: ["text", "int", "pct"], bar: { col: 2, color: B.sun }, chart: { type: "BAR", values: [1], colors: [B.sun] } });
-  r = block_(sh, r, { title: "What they did that helped", head: ["Action", "People", "Share"], rows: D3(M.delightWhat), fmt: ["text", "int", "pct"], bar: { col: 2, color: B.sun }, chart: { type: "BAR", values: [1], colors: [B.sun] } });
+  // preparation
+  r = block_(sh, r, { title: "Before the trip: what was missing, unclear or late", note: P_(M.preNone) + " said nothing was missing. Multi-select, so shares can add up to more than 100%.",
+    head: ["Gap", "People", "Share"], rows: D3(M.preIssue).filter(function (x) { return x[0] !== "None" && x[0] !== "Can't recall"; }), base: M.preIssue.base, fmt: ["text", "int", "pct"], bar: { col: 2, color: B.coral }, chart: { type: "BAR", values: [1], colors: [B.coral] } });
+  r = block_(sh, r, { title: "How much it affected their preparation", note: "Average " + (M.preImpact.avg ? M.preImpact.avg.toFixed(1) : "–") + " out of 5. Only people who had a gap were asked.",
+    head: ["Impact", "People", "Share"], rows: M.preImpact.rows, base: M.preImpact.n, fmt: ["text", "int", "pct"], bar: { col: 2, color: B.coral }, chart: { type: "COLUMN", values: [1], colors: [B.coral] } });
+  r = block_(sh, r, { title: "What they arranged themselves, and what was a hassle", note: "Arranging something isn't a pain on its own. Hassle share = of people who arranged it and named a biggest hassle, how many picked this one.",
+    head: ["Item", "Arranged", "Share", "Biggest hassle"], rows: M.preSorted, base: M.preSortedBase, fmt: ["text", "int", "pct", "pct"], bar: { col: 3, color: B.coral }, chart: { type: "BAR", values: [2, 3], legend: true, title: "Arranged vs biggest hassle" } });
+  // booking changes
+  r = block_(sh, r, { title: "Changes asked for after the booking was confirmed", note: M.amendedN + " people asked for at least one change.",
+    head: ["Change", "People", "Share"], rows: D3(M.amend), base: M.amend.base, fmt: ["text", "int", "pct"], bar: { col: 2, color: B.blue }, chart: { type: "BAR", values: [1] } });
+  r = block_(sh, r, { title: "How the change went", head: ["Outcome", "People", "Share"], rows: D3(M.amendOutcome), base: M.amendOutcome.base, baseLabel: "who asked for a change", fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "PIE", values: [1] } });
+  r = block_(sh, r, { title: "Who had to approve the change (work and mixed trips)", head: ["Approver", "People", "Share"], rows: D3(M.amendApprover), base: M.amendApprover.base, baseLabel: "work or mixed trips that asked for a change", fmt: ["text", "int", "pct"], bar: { col: 2 } });
+  // incidents
+  r = block_(sh, r, { title: "During the trip: every problem reported", note: P_(M.tripNone) + " had no inconvenience or couldn't recall one. 'Main' = how many said this was the one that affected them most; severity, fixes and follow-ups are read from those people only. Opportunity = share × severity.",
+    head: ["Problem", "People", "Share", "Main for", "Severity /5", "Fully fixed", "Avg follow-ups", "Opportunity"], rows: M.tripIssue, base: M.tripIssueBase,
+    fmt: ["text", "int", "pct", "int", "dec1", "pct", "dec1", "int"], bar: { col: 7, max: 100, color: B.coral }, chart: { type: "BAR", values: [7], colors: [B.coral], title: "Opportunity score" }, chartCol: 12 });
+  r = block_(sh, r, { title: "The main incident", note: "Share of reported main incidents in this sample. It does not measure how often each problem happens in the market.",
+    head: ["Main incident", "People", "Share"], rows: M.worst.rows, base: M.worst.base, baseLabel: "who had at least one problem", fmt: ["text", "int", "pct"], bar: { col: 2, color: B.coral }, chart: { type: "PIE", values: [1] } });
+  r = block_(sh, r, { title: "What it cost them", head: ["Cost", "People", "Share"], rows: D3(M.tripHit), base: M.tripHit.base, baseLabel: "who had a problem", fmt: ["text", "int", "pct"], bar: { col: 2, color: B.coral }, chart: { type: "BAR", values: [1], colors: [B.coral] } });
+  r = block_(sh, r, { title: "Time lost (rough band)", note: "Self-reported. Bands are not averaged into exact hours.", head: ["Time lost", "People", "Share"], rows: D3(M.tripTime), base: M.tripTime.base, baseLabel: "who lost time", fmt: ["text", "int", "pct"], bar: { col: 2, color: B.coral } });
+  r = block_(sh, r, { title: "Extra cost (rough band, whole group)", note: "Self-reported. Not converted or averaged.", head: ["Extra cost", "People", "Share"], rows: D3(M.tripMoney), base: M.tripMoney.base, baseLabel: "who lost money", fmt: ["text", "int", "pct"], bar: { col: 2, color: B.coral } });
+  r = block_(sh, r, { title: "How much it affected the trip", note: "Average " + (M.tripSev.avg ? M.tripSev.avg.toFixed(1) : "–") + " out of 5. A feeling of severity, not a measured cost.", head: ["Severity", "People", "Share"], rows: M.tripSev.rows, base: M.tripSev.n, fmt: ["text", "int", "pct"], bar: { col: 2, color: B.coral }, chart: { type: "COLUMN", values: [1], colors: [B.coral] } });
+  // recovery
+  r = block_(sh, r, { title: "Who they contacted, and did it work?", note: "Not seeking help isn't automatically a support failure. Fully fixed and follow-ups are per contact.",
+    head: ["Contacted", "People", "Share", "Fully fixed", "Avg follow-ups"], rows: M.contacts.filter(function (x) { return x[1] > 0; }), base: M.contactBase, baseLabel: "who had a problem and answered", fmt: ["text", "int", "pct", "pct", "dec1"], bar: { col: 3, color: B.lagoon }, chart: { type: "BAR", values: [3], colors: [B.lagoon], title: "Fully fixed, by who they contacted" } });
+  r = block_(sh, r, { title: "Time to a first response", note: "Self-reported rough times. Direction only, not an SLA measurement.", head: ["First response", "People", "Share"], rows: D3(M.ack), base: M.ack.base, baseLabel: "who reached someone", fmt: ["text", "int", "pct"], bar: { col: 2, color: B.lagoon }, chart: { type: "BAR", values: [1], colors: [B.lagoon] } });
+  r = block_(sh, r, { title: "Follow-ups after first contact", note: "Zero and can't recall are kept apart. Not shown to people who sorted it themselves.", head: ["Follow-ups", "People", "Share"], rows: M.followBands, base: M.followN, baseLabel: "who reached someone", fmt: ["text", "int", "pct"], bar: { col: 2, color: B.lagoon }, chart: { type: "COLUMN", values: [1], colors: [B.lagoon] } });
+  r = block_(sh, r, { title: "Did it get resolved?", head: ["Outcome", "People", "Share"], rows: D3(M.resolved), base: M.resolved.base, baseLabel: "who had a problem", fmt: ["text", "int", "pct"], bar: { col: 2, color: B.lagoon }, chart: { type: "PIE", values: [1], colors: [B.lagoon, B.sun, B.coral, B.ink, "#9AA3D9", B.muted] } });
+  r = block_(sh, r, { title: "Time until it was actually sorted", head: ["Time to fix", "People", "Share"], rows: D3(M.fixTime), base: M.fixTime.base, baseLabel: "whose problem was fully or partly resolved", fmt: ["text", "int", "pct"], bar: { col: 2, color: B.lagoon } });
+  r = block_(sh, r, { title: "Needed documents or help but couldn't get online", head: ["Answer", "People", "Share"], rows: D3(M.offline), base: M.offline.base, fmt: ["text", "int", "pct"], bar: { col: 2 } });
+  r = block_(sh, r, { title: "What they did when offline", head: ["Workaround", "People", "Share"], rows: D3(M.offlineWhat), base: M.offlineWhat.base, baseLabel: "who were stuck offline", fmt: ["text", "int", "pct"], bar: { col: 2 } });
+  // helpful service
+  r = block_(sh, r, { title: "Who made them feel looked after", head: ["Who", "People", "Share"], rows: D3(M.delightWho), base: M.delightWho.base, fmt: ["text", "int", "pct"], bar: { col: 2, color: B.sun }, chart: { type: "BAR", values: [1], colors: [B.sun] } });
+  r = block_(sh, r, { title: "What they did that helped", note: "Their own words are in 💡 Insights → Voice of the traveller.", head: ["Action", "People", "Share"], rows: D3(M.delightWhat), base: M.delightWhat.base, fmt: ["text", "int", "pct"], bar: { col: 2, color: B.sun }, chart: { type: "BAR", values: [1], colors: [B.sun] } });
+  sh.setFrozenRows(4);
+}
+
+function renderAfter_(ss, M) {
+  const sh = sheet_(ss, T.after);
+  resetSheet_(sh);
+  layout_(sh, [20, 280, 90, 90, 90, 90, 90, 90, 90, 20]);
+  stamp_(sh, M);
+  pageHead_(sh, "🧳 After the trip, and corporate context", "Real behaviour after the trip (extras bought, recommendations, repeat bookings, reviews) and who pays versus who approves on work trips.");
+  nav_(sh, ss, 4);
+  let r = 6;
+  r = block_(sh, r, { title: "Extras they actually bought, or tried to", note: "Actual purchases on this trip. The bonus-round wish list is kept separately in 🧭 Preferences.",
+    head: ["Extra", "People", "Share"], rows: D3(M.extrasBought), base: M.extrasBought.base, fmt: ["text", "int", "pct"], bar: { col: 2, color: B.sun }, chart: { type: "BAR", values: [1], colors: [B.sun] } });
+  r = block_(sh, r, { title: "Who decided on and paid for those extras", head: ["Who", "People", "Share"], rows: D3(M.extrasWho), base: M.extrasWho.base, baseLabel: "who bought an extra", fmt: ["text", "int", "pct"], bar: { col: 2, color: B.sun } });
+  r = block_(sh, r, { title: "Since the trip: recommend, rebook, review", note: "Past actions only. Recommending once isn't a referral rate, and rebooking isn't a retention rate.",
+    head: ["Action", "People", "Share"], rows: D3(M.after), base: M.after.base, fmt: ["text", "int", "pct"], bar: { col: 2, color: B.lagoon }, chart: { type: "BAR", values: [1], colors: [B.lagoon] } });
+  r = block_(sh, r, { title: "Group coordination problems on this trip", note: "Only people who travelled with others.",
+    head: ["Problem", "People", "Share"], rows: D3(M.group), base: M.group.base, baseLabel: "who travelled with others and answered", fmt: ["text", "int", "pct"], bar: { col: 2, color: B.coral }, chart: { type: "BAR", values: [1], colors: [B.coral] } });
+  r = block_(sh, r, { title: "Trip segments", note: "From the main reason for the trip. Keep business and leisure findings apart; read with care below 10 per segment.",
+    head: ["Segment", "People"], rows: M.segmentN, fmt: ["text", "int"], bar: { col: 1, max: Math.max(1, M.n) } });
+  r = block_(sh, r, { title: "Work and mixed trips: who had to approve bookings or extra costs", note: "Asked when the trip was for work or mixed, or the employer paid.",
+    head: ["Approver", "People", "Share"], rows: D3(M.approver), base: M.approver.base, baseLabel: "work or employer-paid trips", fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "PIE", values: [1] } });
+  r = block_(sh, r, { title: "Who paid vs who approved", note: "Counts of people. The payer and the approver are often different.",
+    head: ["Who paid", "People"].concat(M.payerApprover.cols), rows: M.payerApprover.rows, fmt: ["text", "int"].concat(M.payerApprover.cols.map(function () { return "int"; })), heat: [2, 1 + M.payerApprover.cols.length] });
+  r = block_(sh, r, { title: "Interview recruitment", note: "Opt-in is for research only: not product demand, and not consent to marketing or recording. Two preferred times are not a booked interview. Contact details stay in the Responses tab.",
+    head: ["Stage", "People"], rows: M.recruit, fmt: ["text", "int"] });
+  sh.setFrozenRows(4);
+}
+
+function renderQuality_(ss, M) {
+  const sh = sheet_(ss, T.quality);
+  resetSheet_(sh);
+  layout_(sh, [20, 340, 170, 520, 20]);
+  stamp_(sh, M);
+  pageHead_(sh, "✅ Research quality", "How much to trust the numbers: what's in the sample, what's missing, and what was never collected. Missing, skipped, no issue and can't recall are always kept apart.");
+  nav_(sh, ss, 4);
+  let r = 6;
+  r = block_(sh, r, { title: "Evidence checks", note: "n of N means n people out of the N who were asked.", head: ["Check", "Value", "What it means"], rows: M.quality, fmt: ["text", "text", "text"] });
+  sh.getRange(9, 3, M.quality.length, 1).setHorizontalAlignment("left"); // header is row 8, data from row 9
+  sh.getRange(9, 4, M.quality.length, 1).setWrap(true).setFontColor(B.muted);
+  r = block_(sh, r, { title: "Questions added in the revised questionnaire (v2)", note: "v1 records were never asked these. They show as not collected, not as zero.",
+    head: ["Question", "People who answered", ""], rows: M.notCollected.map(function (x) { return [x[0], x[1], ""]; }), fmt: ["text", "text", "text"] });
+  r = block_(sh, r, { title: "How to read this dashboard", head: ["Rule", "", ""], rows: [
+    ["Every share is n ÷ N, and N is stated under each table title.", "", ""],
+    ["Multi-select questions can add up to more than 100%.", "", ""],
+    ["Bonus-round answers (🧭 Preferences, 🚀 Strategy) show appeal within a menu of ideas. They are not demand, adoption or willingness to pay.", "", ""],
+    ["The main-incident share describes this sample's reported main incidents, not market-wide incidence.", "", ""],
+    ["Time, cost and response bands are self-reported. Don't average them into exact numbers or SLA rates.", "", ""],
+    ["Personas are hypotheses to test, not validated segments. Use counts for small groups.", "", ""],
+    ["Test records (?test=1 links) and demo data are never counted. Quotes link to their session id for checking.", "", ""]
+  ], fmt: ["text", "text", "text"] });
   sh.setFrozenRows(4);
 }
 
@@ -1577,20 +2062,17 @@ function renderPrefs_(ss, M) {
   resetSheet_(sh);
   layout_(sh, [20, 260, 90, 90, 260, 90, 120, 20]);
   stamp_(sh, M);
-  pageHead_(sh, "🧭 Preferences", "Mid-level view: how they like to travel, what they'd buy, and how they want to hear from you.");
+  pageHead_(sh, "🧭 Bonus round: preferences", "Optional concept test. " + M.bonus.yes + " of " + M.bonus.offered + " v2 respondents opted in, plus " + M.bonus.v1 + " v1 respondents who all saw these. Ideas, not experiences: analyse apart from what happened.");
   nav_(sh, ss, 4);
   let r = 6;
-  r = block_(sh, r, { title: "This or that", note: "Share choosing each side of the pair.", head: ["Option A", "A", "B", "Option B", "Answers"],
+  r = block_(sh, r, { title: "This or that", note: "General preferences. They don't show a post-booking need, and several pairs aren't true opposites.", head: ["Option A", "A", "B", "Option B", "Answers"],
     rows: M.tot, fmt: ["text", "pct", "pct", "text", "int"], bar: { col: 1 }, chart: { type: "BAR", values: [1, 2], stacked: true, legend: true, title: "A vs B" } });
-  r = block_(sh, r, { title: "Longest layover they'd take to save money", note: "Median " + (M.layover.median !== null ? M.layover.median + "h" : "–") + " (" + M.layover.n + " people).",
-    head: ["Layover", "People", "Share"], rows: M.layover.buckets, fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "COLUMN", values: [1] } });
-  r = block_(sh, r, { title: "Extras they'd pay for after booking", head: ["Add-on", "People", "Share"], rows: D3(M.addons), fmt: ["text", "int", "pct"], bar: { col: 2, color: B.sun }, chart: { type: "BAR", values: [1], colors: [B.sun] } });
-  r = block_(sh, r, { title: "When an offer feels helpful, not pushy", head: ["Timing", "People", "Share"], rows: D3(M.upsell), fmt: ["text", "int", "pct"], bar: { col: 2, color: B.sun }, chart: { type: "BAR", values: [1], colors: [B.sun] } });
-  r = block_(sh, r, { title: "Where trip updates should reach them", note: "Up to 2 picks each.", head: ["Channel", "People", "Share"], rows: D3(M.channel), fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "BAR", values: [1] } });
-  r = block_(sh, r, { title: "Non-urgent messages per week before the trip", head: ["Tolerance", "People", "Share"], rows: D3(M.msgFreq), fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "COLUMN", values: [1] } });
-  r = block_(sh, r, { title: "How they want help when something goes wrong", head: ["Support", "People", "Share"], rows: D3(M.support), fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "PIE", values: [1] } });
-  r = block_(sh, r, { title: "Data they'd share for proactive help", head: ["Comfort", "People", "Share"], rows: D3(M.dataShare), fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "PIE", values: [1] } });
-  r = block_(sh, r, { title: "Group travel friction", note: "Only people who travelled with others.", head: ["Friction", "People", "Share"], rows: D3(M.group), fmt: ["text", "int", "pct"], bar: { col: 2, color: B.coral }, chart: { type: "BAR", values: [1], colors: [B.coral] } });
+  r = block_(sh, r, { title: "Longest layover they'd take to save money", note: "Median " + (M.layover.median !== null ? M.layover.median + "h" : "–") + ". v2 counts it only once the slider is moved; v1 may include untouched defaults of 3h.",
+    head: ["Layover", "People", "Share"], rows: M.layover.buckets, base: M.layover.n, fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "COLUMN", values: [1] } });
+  r = block_(sh, r, { title: "Extras that would appeal on a future trip", note: "A wish list. What they actually bought is in 🧳 After & corporate.", head: ["Add-on", "People", "Share"], rows: D3(M.addons), base: M.addons.base, fmt: ["text", "int", "pct"], bar: { col: 2, color: B.sun }, chart: { type: "BAR", values: [1], colors: [B.sun] } });
+  r = block_(sh, r, { title: "When an offer feels helpful, not pushy", head: ["Timing", "People", "Share"], rows: D3(M.upsell), base: M.upsell.base, fmt: ["text", "int", "pct"], bar: { col: 2, color: B.sun }, chart: { type: "BAR", values: [1], colors: [B.sun] } });
+  r = block_(sh, r, { title: "Where trip updates should reach them", note: "Up to 2 picks each.", head: ["Channel", "People", "Share"], rows: D3(M.channel), base: M.channel.base, fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "BAR", values: [1] } });
+  r = block_(sh, r, { title: "How they'd want help if something went wrong", note: "For the help they actually used, see 🔍 Preparation, incidents and recovery.", head: ["Support", "People", "Share"], rows: D3(M.support), base: M.support.base, fmt: ["text", "int", "pct"], bar: { col: 2 }, chart: { type: "PIE", values: [1] } });
   sh.setFrozenRows(4);
 }
 
@@ -1599,31 +2081,31 @@ function renderStrategy_(ss, M) {
   resetSheet_(sh);
   layout_(sh, [20, 260, 80, 100, 100, 100, 100, 100, 100, 100, 20]);
   stamp_(sh, M);
-  pageHead_(sh, "🚀 Strategy", "High-level view: what to build first, how far to trust AI, who will pay, and how segments differ.");
+  pageHead_(sh, "🚀 Bonus round: ideas", "Optional concept test: appeal of app ideas, comfort with AI, and reactions to a paid concierge. Appeal within the menu shown, not adoption, demand or revenue. Test with real behaviour before building.");
   nav_(sh, ss, 4);
   let r = 6;
-  r = block_(sh, r, { title: "Feature priority", note: "Priority index: 3 points for a #1 pick, 2 for #2, 1 for #3, scaled to 100.",
-    head: ["Feature", "Index /100", "In top 3", "Ranked #1"], rows: M.features.map(function (x) { return [x.f, Math.round(x.idx), x.top3, x.first]; }),
-    fmt: ["text", "int", "pct", "pct"], bar: { col: 1, max: 100 }, chart: { type: "BAR", values: [1], title: "Priority index" }, chartCol: 12 });
-  r = block_(sh, r, { title: "Feature demand by traveller type", note: "Share of each persona putting the feature in their top 3. Darker = stronger.",
+  r = block_(sh, r, { title: "Idea appeal (menu-preference score)", note: "Score = 3 points for a #1 pick, 2 for #2, 1 for #3, scaled to 100. Respondents could pick fewer than 3, None or Not sure.",
+    head: ["Idea", "Score /100", "In picks", "Ranked #1"], rows: M.features.map(function (x) { return [x.f, Math.round(x.idx), x.top3, x.first]; }), base: M.featureBase, baseLabel: "who answered the ranking",
+    fmt: ["text", "int", "pct", "pct"], bar: { col: 1, max: 100 }, chart: { type: "BAR", values: [1], title: "Menu-preference score" }, chartCol: 12 });
+  r = block_(sh, r, { title: "Idea appeal by traveller type", note: "Share of each persona picking the idea. Personas are hypotheses; use counts below 10.",
     head: ["Persona", "People"].concat(M.featureByPersona.cols), rows: M.featureByPersona.rows,
     fmt: ["text", "int"].concat(M.featureByPersona.cols.map(function () { return "pct"; })), heat: [2, 1 + M.featureByPersona.cols.length] });
-  r = block_(sh, r, { title: "AI trust ladder: jobs they'd let AI do without asking", note: P_(M.aiNone) + " want to approve everything.",
-    head: ["Task", "People", "Share"], rows: D3(M.ai), fmt: ["text", "int", "pct"], bar: { col: 2, color: "#8A3FFC" }, chart: { type: "BAR", values: [1], colors: ["#8A3FFC"] }, chartCol: 12 });
+  r = block_(sh, r, { title: "AI comfort: jobs they'd be comfortable letting AI do without asking", note: P_(M.aiNone) + " want to approve everything. A comfort level, not permission to act.",
+    head: ["Task", "People", "Share"], rows: D3(M.ai), base: M.ai.base, fmt: ["text", "int", "pct"], bar: { col: 2, color: "#8A3FFC" }, chart: { type: "BAR", values: [1], colors: ["#8A3FFC"] }, chartCol: 12 });
   r = block_(sh, r, { title: "AI autonomy by traveller type", note: "Tasks delegated = average number of jobs handed to AI.",
     head: ["Persona", "People", "Tasks delegated", "“AI acts, then tells me”", "Approve everything", "Top cancellation choice"], rows: M.aiByPersona,
     fmt: ["text", "int", "dec1", "pct", "pct", "text"], heat: [3, 4] });
-  r = block_(sh, r, { title: "Midnight cancellation: what should the app do?", head: ["Persona", "People"].concat(M.disruptionByPersona.cols), rows: M.disruptionByPersona.rows,
+  r = block_(sh, r, { title: "Midnight cancellation scenario: what they'd want an app to do", note: "Multi-select in v2 (choices can go together). Share of each persona.", head: ["Persona", "People"].concat(M.disruptionByPersona.cols), rows: M.disruptionByPersona.rows,
     fmt: ["text", "int"].concat(M.disruptionByPersona.cols.map(function () { return "pct"; })), heat: [2, 1 + M.disruptionByPersona.cols.length] });
-  r = block_(sh, r, { title: "Willingness to pay for a concierge, by trip spend", note: "Overall " + P_(M.wtpAny) + " would pay something.",
+  r = block_(sh, r, { title: "Reaction to a paid concierge idea, by trip spend", note: "Overall " + P_(M.wtpAny) + " picked a paid option. Hypothetical, so not a purchase; Not sure and Not my decision are not counted as yes.",
     head: ["Spend", "People"].concat(M.wtpBySpend.cols).concat(["Would pay"]), rows: M.wtpBySpend.rows,
     fmt: ["text", "int"].concat(M.wtpBySpend.cols.map(function () { return "pct"; })).concat(["pct"]), heat: [2, 2 + M.wtpBySpend.cols.length] });
   r = block_(sh, r, { title: "Upsell potential by traveller type", head: ["Persona", "People", "Add-ons each", "Top add-on", "Best timing", "Never sell to me"], rows: M.upsellByPersona,
     fmt: ["text", "int", "dec1", "text", "text", "pct"], heat: [2, 2] });
   r = block_(sh, r, { title: "Human agent vs app", note: "Share choosing “A human travel agent” in the this-or-that, by how they booked.",
     head: ["Arranged via", "People", "Prefer a human"], rows: M.humanByArranged.concat([["", "", ""]]).concat(M.humanByPersona), fmt: ["text", "int", "pct"], bar: { col: 2, color: B.coral } });
-  r = block_(sh, r, { title: "Pain vs demand: what's worth building", note: "Pain = share who hit the problem. Demand = share putting the matching feature in their top 3.",
-    head: ["Problem", "Pain", "Matching feature", "Demand", "Signal"], rows: M.painFeature, fmt: ["text", "pct", "text", "pct", "text"], heat: [1, 1] });
+  r = block_(sh, r, { title: "Reported problems vs idea appeal", note: "Problem = share who reported it (what happened). Appeal = share picking the matching idea in the bonus round. Use it to choose what to explore in interviews, not as proof of demand.",
+    head: ["Problem", "Reported", "Matching idea", "Idea appeal", "Signal"], rows: M.painFeature, fmt: ["text", "pct", "text", "pct", "text"], heat: [1, 1] });
   const seg = M.segments;
   r = block_(sh, r, { title: "Segment snapshot: business vs bleisure vs leisure", note: "Purpose-based segments. Read with care below 10 people per segment.",
     head: ["Metric"].concat(seg.map(function (s) { return s.seg + " (" + s.n + ")"; })),
@@ -1647,9 +2129,9 @@ function renderStrategy_(ss, M) {
 function renderInsights_(ss, M) {
   const sh = sheet_(ss, T.insights);
   resetSheet_(sh);
-  layout_(sh, [20, 90, 50, 380, 560, 170]);
+  layout_(sh, [20, 90, 50, 380, 560, 170, 240, 60]);
   stamp_(sh, M);
-  pageHead_(sh, "💡 Insights", "Written automatically from the data every time it refreshes. Entry = who and how many. Mid = pains and preferences. High = what to build and why.");
+  pageHead_(sh, "💡 Insights", "Written automatically from the data on every refresh. Entry = who and how many. Mid = what actually happened. High = bonus-round ideas, to explore in interviews, not proof of demand.");
   nav_(sh, ss, 4);
   let r = 6;
   sh.getRange(r, 2, 1, 4).setValues([["Level", "", "Insight", "So what"]]);
@@ -1667,10 +2149,10 @@ function renderInsights_(ss, M) {
     sh.setConditionalFormatRules(rules);
   }
   r += rows.length + 3;
-  const q = M.quotes.slice(0, 60).map(function (x) { return [x[0], "💬", x[1] + ", " + x[2], x[4], x[3]]; });
-  r = block_(sh, r, { title: "Voice of the traveller", note: "Latest stories people typed. Use them as quotes in the case study.",
-    head: ["When", "", "Who and context", "In their words", "Their rating"], rows: q, fmt: ["time", "text", "text", "text", "text"] });
-  if (q.length) sh.getRange(r - q.length - 1, 2, q.length, 5).setWrap(true).setVerticalAlignment("top");
+  const q = M.quotes.slice(0, 60).map(function (x) { return [x[0], "💬", x[1] + ", " + x[2], x[4], x[3], x[5], "v" + x[6]]; });
+  r = block_(sh, r, { title: "Voice of the traveller", note: "Only words people typed themselves (prompts are never inserted). Each story links to its session id in Responses so you can check the full answer.",
+    head: ["When", "", "Who and context", "In their words", "Their rating", "Session id", "Version"], rows: q, fmt: ["time", "text", "text", "text", "text", "text", "text"] });
+  if (q.length) sh.getRange(r - q.length - 1, 2, q.length, 7).setWrap(true).setVerticalAlignment("top");
   sh.setFrozenRows(4);
 }
 
@@ -1691,7 +2173,7 @@ function seedDemoData() {
   appendRows_(se, demo.sessions);
   const head = rs.getRange(1, 1, 1, rs.getLastColumn()).getValues()[0];
   const rows = demo.responses.map(function (x) {
-    const meta = { submitted_at: x.at, sid: x.sid, persona: x.persona, minutes_taken: x.minutes, device: x.device, source: x.source, miles: 9000 + Math.round(Math.random() * 6000) };
+    const meta = { submitted_at: x.at, sid: x.sid, persona: x.persona, minutes_taken: x.minutes, device: x.device, source: x.source, miles: 9000 + Math.round(Math.random() * 6000), version: FORM_VERSION };
     return head.map(function (h) {
       if (h === "answers_json") return JSON.stringify(x.a);
       if (h in meta) return meta[h];
@@ -1703,9 +2185,12 @@ function seedDemoData() {
   ss.toast("Loaded " + demo.sessions.length + " demo sessions. Remove them before sharing numbers.", "✈️ Trip Debrief", 8);
 }
 
-function clearDemoData() {
+function clearDemoData() { removeByPrefix_(DEMO_PREFIX, "Demo data removed."); }
+function clearTestData() { removeByPrefix_(TEST_PREFIX, "Test records removed."); }
+
+function removeByPrefix_(prefix, msg) {
   const ss = ss_();
-  // Rewrite each sheet without demo rows in one pass; deleting thousands of rows one by one would time out.
+  // Rewrite each sheet without the matching rows in one pass; deleting thousands of rows one by one would time out.
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
@@ -1714,13 +2199,13 @@ function clearDemoData() {
       const n = sh.getLastRow() - 1, w = sh.getLastColumn();
       if (n < 1) return;
       const rng = sh.getRange(2, 1, n, w);
-      const keep = rng.getValues().filter(function (r) { return String(r[x[1]]).indexOf("demo-") !== 0; });
+      const keep = rng.getValues().filter(function (r) { return String(r[x[1]]).indexOf(prefix) !== 0; });
       rng.clearContent();
       if (keep.length) sh.getRange(2, 1, keep.length, w).setValues(keep);
     });
   } finally { lock.releaseLock(); }
   refreshDashboard();
-  ss.toast("Demo data removed.", "✈️ Trip Debrief", 5);
+  ss.toast(msg, "✈️ Trip Debrief", 5);
 }
 
 /** Pure generator: realistic-looking answers with patterns worth discovering. */
@@ -1757,49 +2242,74 @@ function generateDemo_(count, seed) {
     if (!alone) a.party = a.companions.indexOf("Colleagues") >= 0 ? 3 + Math.floor(rnd() * 12) : 2 + Math.floor(rnd() * 4);
     const family = a.companions.indexOf("Children") >= 0 || a.companions.indexOf("Parents or other relatives") >= 0;
     a.arranged = family ? pick(O("arranged"), [3, 3, 1, 1, 0, 0.3]) : biz ? pick(O("arranged"), [1, 0.5, 2, 1, 3, 0.5]) : pick(O("arranged"), [2, 1, 4, 2, 0, 0.3]);
-    if (["Through a travel company", "Through a local travel agent", "A combination"].indexOf(a.arranged) >= 0) a.agency = some(O("agency"), 1, [5, 3, 2, 2, 2, 1, 1, 1, 3, 2, 1, 2, 2, 0.5]);
+    if (["Through a travel company", "Through a local travel agent", "A combination", "Employer or company travel desk"].indexOf(a.arranged) >= 0 && rnd() < 0.85)
+      a.agency = some(O("agency").slice(0, 15), 1, [4, 5, 3, 2, 2, 2, 1, 1, 1, 3, 2, 1, 2, 2, 0.5]);
     a.role = pick(O("role"), [5, 2, 1, biz ? 1 : 0.2]);
     a.payer = biz ? pick(O("payer"), [1, 4, 2, 0.2, 0.3]) : pick(O("payer"), [8, 0, 0, 0.2, 0.5]);
+    const corp = biz || a.payer.indexOf("employer") >= 0 || a.payer.indexOf("Shared between employer") === 0;
+    if (corp) a.approver = pick(O("approver"), [2, 3, 3, 1, 1, 0.5]);
     if (rnd() < 0.85) a.spend = pick(O("spend"), [0.5, 2, 3, 3, 2, 0.5, biz ? 1 : 0, 1]);
     a.pre_issue = rnd() < 0.25 ? ["None"] : some(O("pre_issue").slice(0, 10), 1 + Math.floor(rnd() * 2.2), [4, 2, 3, 3, 2, 1, 2.5, 2, 1.5, 1]);
     if (a.pre_issue[0] !== "None") a.pre_impact = (1 + Math.floor(rnd() * 4.5)) + " - " + O("pre_impact")[0];
     if (a.pre_impact) { const v = parseInt(a.pre_impact, 10); a.pre_impact = v + " - " + O("pre_impact")[v - 1]; }
     a.pre_sorted = some(O("pre_sorted").slice(0, 11), 2 + Math.floor(rnd() * 3), [6, 5, 3, 3, 3, biz ? 3 : 1, 1, 1.5, 2, 0.5, 2]);
     if (a.pre_sorted.length >= 2) a.pre_pain = rnd() < 0.15 ? "Honestly, none were a hassle" : pick(a.pre_sorted);
+    if (a.pre_pain && rnd() < 0.25) a.pre_pain_story = pick(["The forex card took three visits to load because the bank needed extra documents.", "Nobody could tell us which eSIM worked in both countries, so we bought two."]);
+    a.amend = rnd() < 0.55 ? ["No, nothing changed"] : some(O("amend").slice(0, 6), 1 + Math.floor(rnd() * 1.5), [5, 3, 2, 2, 1, 1]);
+    if (a.amend[0] !== "No, nothing changed") {
+      a.amend_outcome = pick(O("amend_outcome"), [3, 3, 2, 1, 0.5, 0.3]);
+      if (corp) a.amend_approver = pick(O("amend_approver"), [1, 3, 3, 1, 0.5]);
+      if (rnd() < 0.3) a.amend_outcome_story = pick(["We moved the flight by a day and had to chase the agent four times before the new ticket came.", "Changing the hotel dates needed my manager's approval, which took two days."]);
+    }
     a.trip_issue = rnd() < 0.22 ? ["No inconvenience at all"] : some(O("trip_issue").slice(0, 11), 1 + Math.floor(rnd() * 2.3), [6, 2, 3, 2.5, 2, 1.5, 1, 0.5, alone ? 0 : 2, alone ? 0 : 2, 2]);
     const issue = a.trip_issue[0] !== "No inconvenience at all";
     if (issue) {
+      if (a.trip_issue.length >= 2) a.trip_worst = pick(a.trip_issue);
+      const main = a.trip_worst || a.trip_issue[0];
       a.trip_hit = some(O("trip_hit"), 1 + Math.floor(rnd() * 2.5), [5, 3, 3, 2, 3]);
-      const sev = a.trip_issue.indexOf("Flight delay or cancellation") >= 0 || a.trip_issue.indexOf("Lost or delayed baggage") >= 0 ? 3 + Math.floor(rnd() * 2.6) : 1 + Math.floor(rnd() * 3.5);
+      if (a.trip_hit.indexOf("Time") >= 0) a.trip_time = pick(O("trip_time"), [2, 3, 3, 2, 1, 0.5]);
+      if (a.trip_hit.indexOf("Money") >= 0) a.trip_money = pick(O("trip_money"), [3, 3, 2, 1, 0.5]);
+      const sev = main === "Flight delay or cancellation" || main === "Lost or delayed baggage" ? 3 + Math.floor(rnd() * 2.6) : 1 + Math.floor(rnd() * 3.5);
       a.trip_sev = Math.min(5, sev) + " - " + O("trip_sev")[Math.min(5, sev) - 1];
-      a.trip_contact = rnd() < 0.15 ? ["Nobody, I sorted it myself"] : some(O("trip_contact").slice(0, 7), 1 + Math.floor(rnd() * 2), [4, 2, 3, 3, 2, biz ? 2 : 0, 1]);
-      if (a.trip_contact[0] !== "Nobody, I sorted it myself") a.trip_followups = Math.floor(rnd() * (a.trip_contact.indexOf("Booking app support") >= 0 ? 7 : 4));
+      a.trip_contact = rnd() < 0.15 ? ["Nobody, I sorted it myself"] : rnd() < 0.05 ? ["I didn't try to get help"] : some(O("trip_contact").slice(0, 7), 1 + Math.floor(rnd() * 2), [4, 2, 3, 3, 2, biz ? 2 : 0, 1]);
+      const reached = a.trip_contact[0] !== "Nobody, I sorted it myself" && a.trip_contact[0] !== "I didn't try to get help";
+      if (reached) {
+        a.trip_ack = pick(O("trip_ack"), [3, 3, 2, 1, 1, 0.5, 0.3]);
+        a.trip_followups = rnd() < 0.1 ? "Can't recall" : Math.floor(rnd() * (a.trip_contact.indexOf("Booking app support") >= 0 ? 7 : 4));
+      }
       a.trip_resolved = a.trip_contact.indexOf("Booking app support") >= 0 ? pick(O("trip_resolved"), [1, 2, 2, 2]) : pick(O("trip_resolved"), [4, 2, 1, 0.5]);
-      if (rnd() < 0.35) a.trip_sev_story = pick(["We lost about 6 hours because the rebooking only happened at the counter.", "It cost us roughly ₹18,000 extra when the connection was missed and nobody helped.", "The worst part was not knowing anything for three hours, the app said on time."]);
+      if (a.trip_resolved === "Yes, fully" || a.trip_resolved === "Partly") a.trip_fix_time = pick(O("trip_fix_time"), [3, 4, 2, 1, 0.5]);
+      if (rnd() < 0.35) a.trip_sev_story = pick(["We lost about 6 hours because the rebooking only happened at the counter.", "It cost us roughly ₹18,000 extra when the connection was missed and nobody helped.", "We waited three hours with no update; the app still said on time. In the end we rebooked ourselves."]);
     }
-    a.delight_who = pick(O("delight_who"), [2, 4, 3, 1, 1, 1.5, 1.5]);
+    a.offline = pick(O("offline"), [1, 6, 1]);
+    if (a.offline === "Yes") a.offline_what = some(O("offline_what").slice(0, 6), 1, [4, 2, 3, 2, 2, 1]);
+    a.delight_who = pick(O("delight_who").slice(0, 7).concat(["Nobody stood out"]), [2, 4, 3, 1, 1, 1.5, biz ? 1 : 0.2, 1.5]);
     if (a.delight_who !== "Nobody stood out") {
-      a.delight_what = some(O("delight_what"), 1 + Math.floor(rnd() * 2), [4, 3, 2, 2, 2.5, family ? 1 : 2, 1.5, 0.5]);
+      a.delight_what = some(O("delight_what").slice(0, 8), 1 + Math.floor(rnd() * 2), [4, 3, 2, 2, 2.5, family ? 1 : 2, 1.5, 0.5]);
       if (rnd() < 0.3) a.delight_what_story = pick(["Without me asking, they moved us to a later checkout because our flight was at night.", "They went out of their way to arrange a birthday cake in the room.", "The driver waited 2 hours for our delayed flight without charging extra."]);
     }
-    a.tot_1 = rnd() < (biz ? 0.85 : 0.45) ? "Direct flight, higher fare" : "Cheaper fare, longer layover";
-    a.tot_2 = rnd() < (alone ? 0.3 : 0.55) ? "Five-star polish" : "Verified real photos and spotless hygiene";
-    a.tot_3 = rnd() < (family ? 0.7 : 0.3) ? "A human travel agent" : "An app that handles everything";
-    a.tot_4 = rnd() < (family ? 0.8 : 0.5) ? "One base for the whole trip" : "Several stays, keep moving";
-    a.tot_5 = rnd() < (biz ? 0.6 : 0.35) ? "Every hour planned" : "Room to wander";
-    a.tot_6 = rnd() < 0.3 ? "AI acts, then tells me" : "Ask me before every action";
-    a.layover = biz ? Math.floor(rnd() * 3) : (alone ? 3 + Math.floor(rnd() * 8) : Math.floor(rnd() * 6));
     if (!alone) a.group_friction = rnd() < 0.15 ? ["Nothing, we're in sync"] : some(O("group_friction").slice(0, 5), 1 + Math.floor(rnd() * 2), [4, 3, 2, 2, 2]);
-    a.addons = rnd() < 0.1 ? ["None, thanks"] : some(O("addons").slice(0, 10), 1 + Math.floor(rnd() * 3), [5, 4, 3, a.companions.indexOf("Partner or spouse") >= 0 ? 4 : 0.5, a.companions.indexOf("Partner or spouse") >= 0 ? 3 : 0.3, biz ? 3 : 0.2, 2, 2, 1, 2]);
-    a.upsell_timing = pick(O("upsell_timing"), [1, 4, 1, 2, 4, 1]);
-    a.features_top3 = some(O("features_top3"), 3, [4, 6, 3, 3, 2, 1.5, 2, alone ? 0.3 : 2.5, alone ? 0.3 : 2.5, alone ? 0.2 : 1.5, 2, biz ? 4 : 2.5, 2]);
-    a.disruption_mode = pick(O("disruption_mode"), [1.5, 5, 2.5, biz ? 3 : 1.5]);
-    a.ai_tasks = rnd() < 0.15 ? ["None, I want to approve everything"] : some(O("ai_tasks").slice(0, 9), 1 + Math.floor(rnd() * 3), [8, 5, 4, 2, 2, 3, 2, 1, 0.5]);
-    a.support_pref = pick(O("support_pref"), [1, 2, 1.5, 3, 4]);
-    a.data_share = pick(O("data_share"), [2, 5, 2, 1]);
-    a.channel = some(O("channel"), 1 + Math.floor(rnd() * 2), [8, 4, 3, 1, 2]);
-    a.msg_freq = pick(O("msg_freq"), [3, 4, 3, 1]);
-    a.concierge_pay = biz || (a.spend && a.spend.indexOf("lakh or more") > 0) ? pick(O("concierge_pay"), [1, 1, 3, 2, 2]) : pick(O("concierge_pay"), [4, 3, 2, 0.5, 1]);
+    a.extras_bought = rnd() < 0.3 ? ["None"] : some(O("extras_bought").slice(0, 9), 1 + Math.floor(rnd() * 2), [5, 2, 2, 4, a.companions.indexOf("Partner or spouse") >= 0 ? 2 : 0.3, 3, 2, 3, 0.5]);
+    if (a.extras_bought.some(function (x) { return x !== "None" && x !== "Tried to buy, but couldn't"; })) a.extras_who = pick(O("extras_who"), [5, 2, biz ? 3 : 0.2, 1]);
+    a.after_actions = a.arranged === "I booked it myself" && rnd() < 0.6 ? ["Not applicable, I booked it myself"] : rnd() < 0.3 ? ["None of these"] : some(O("after_actions").slice(0, 4), 1 + Math.floor(rnd() * 1.6), [4, 2, 2, 1.5]);
+    a.bonus_optin = rnd() < 0.7 ? "Yes, show me" : "Skip to the end";
+    if (a.bonus_optin === "Yes, show me") {
+      a.tot_1 = rnd() < (biz ? 0.85 : 0.45) ? "Direct flight, higher fare" : "Cheaper fare, longer layover";
+      a.tot_2 = rnd() < (alone ? 0.3 : 0.55) ? "Five-star polish" : "Verified real photos and spotless hygiene";
+      a.tot_3 = rnd() < (family ? 0.7 : 0.3) ? "A human travel agent" : "An app that handles everything";
+      a.tot_4 = rnd() < (family ? 0.8 : 0.5) ? "One base for the whole trip" : "Several stays, keep moving";
+      a.tot_5 = rnd() < (biz ? 0.6 : 0.35) ? "Every hour planned" : "Room to wander";
+      a.tot_6 = rnd() < 0.3 ? "AI acts, then tells me" : "Ask me before every action";
+      a.layover = biz ? Math.floor(rnd() * 3) : (alone ? 3 + Math.floor(rnd() * 8) : Math.floor(rnd() * 6));
+      a.addons = rnd() < 0.1 ? ["None, thanks"] : some(O("addons").slice(0, 10), 1 + Math.floor(rnd() * 3), [5, 4, 3, a.companions.indexOf("Partner or spouse") >= 0 ? 4 : 0.5, a.companions.indexOf("Partner or spouse") >= 0 ? 3 : 0.3, biz ? 3 : 0.2, 2, 2, 1, 2]);
+      a.upsell_timing = pick(O("upsell_timing"), [1, 4, 1, 2, 4, 1]);
+      a.features_top3 = rnd() < 0.08 ? [pick(["None of these appeal", "Not sure"])] : some(O("features_top3").slice(0, 13), 1 + Math.floor(rnd() * 3), [4, 6, 3, 3, 2, 1.5, 2, alone ? 0.3 : 2.5, alone ? 0.3 : 2.5, alone ? 0.2 : 1.5, 2, biz ? 4 : 2.5, 2]);
+      a.disruption_mode = some(O("disruption_mode"), 1 + Math.floor(rnd() * 1.5), [1.5, 5, 2.5, biz ? 3 : 1.5]);
+      a.ai_tasks = rnd() < 0.15 ? ["None, I want to approve everything"] : some(O("ai_tasks").slice(0, 9), 1 + Math.floor(rnd() * 3), [8, 5, 4, 2, 2, 3, 2, 1, 0.5]);
+      a.support_pref = pick(O("support_pref"), [1, 2, 1.5, 3, 4]);
+      a.channel = some(O("channel"), 1 + Math.floor(rnd() * 2), [8, 4, 3, 1, 2]);
+      a.concierge_pay = biz || (a.spend && a.spend.indexOf("lakh or more") > 0) ? pick(O("concierge_pay"), [1, 1, 3, 2, 2, 1, biz ? 2 : 0]) : pick(O("concierge_pay"), [4, 3, 2, 0.5, 1, 1.5, 0]);
+    }
     a.followup = rnd() < 0.35 ? "Yes, happy to chat" : "Not this time";
     if (a.followup === "Yes, happy to chat") { a.contact_name = a.name; a.contact_phone = "+91 9" + Math.floor(100000000 + rnd() * 899999999); a.call_type = pick(["Phone call", "WhatsApp call"]); a.slot1 = "Sat, 28 Nov 2026, 7:00 PM"; a.slot2 = "Sun, 29 Nov 2026, 12:30 PM"; a.timezone = "IST, UTC+5:30 (India)"; }
 
@@ -1809,7 +2319,7 @@ function generateDemo_(count, seed) {
     // walk the visible questions and decide where (if anywhere) this person stops
     const visibleIds = CATALOG.filter(function (q) {
       if (q.id === "contact" || q.id === "slots") return a.followup === "Yes, happy to chat";
-      if (q.type === "tot") return true;
+      if (q.type === "tot") return a.bonus_optin === "Yes, show me";
       if (q.id === "trip_followups") return a.trip_followups !== undefined;
       return !q.conditional || a[q.id] !== undefined;
     });
@@ -1853,9 +2363,9 @@ function generateDemo_(count, seed) {
       else if (q.type === "slots") { partial.slot1 = a.slot1; partial.slot2 = a.slot2; partial.timezone = a.timezone; }
       else if (a[q.id] !== undefined) partial[q.id] = a[q.id];
     });
-    ["trip_sev_story", "delight_what_story"].forEach(function (k2) { if (a[k2] && partial[k2.replace("_story", "")] !== undefined) partial[k2] = a[k2]; });
+    ["pre_pain_story", "amend_outcome_story", "trip_sev_story", "delight_what_story"].forEach(function (k2) { if (a[k2] && partial[k2.replace("_story", "")] !== undefined) partial[k2] = a[k2]; });
     sessions.push([sid, start, last, status, lastQ ? lastQ.i : -1, done || !lastQ ? "" : lastQ.id, done ? "✅ Completed" : (lastQ ? lastQ.title : ""),
-      done || !lastQ ? "" : STAGE_NAMES[lastQ.stage], answered, device, source, done ? last : "", done ? minutes : "", persona, a.purpose, JSON.stringify(partial)]);
+      done || !lastQ ? "" : STAGE_NAMES[lastQ.stage], answered, device, source, done ? last : "", done ? minutes : "", persona, a.purpose, JSON.stringify(partial), FORM_VERSION]);
     if (done) responses.push({ sid: sid, at: last, persona: persona, minutes: minutes, device: device, source: source, a: partial });
   }
   return { events: events, sessions: sessions, responses: responses };

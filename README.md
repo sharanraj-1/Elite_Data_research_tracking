@@ -26,7 +26,20 @@ Tooling (Node 18+, no installs):
 
 - `node tools/build-apps-script.mjs` regenerates `apps-script/Code.gs` from the questions in `index.html`.
 - `node tools/test-apps-script.mjs [events.jsonl]` runs the script against a mock Sheet, using demo data and optionally real captured payloads.
-- `node tools/walk-form.mjs http://localhost:5178/ full|no|"drop:<question text>"` clicks through the form in headless Chrome.
+- `node tools/walk-form.mjs http://localhost:5178/ full|no|"drop:<question text>"` clicks through the form in headless Chrome (requests to the live Sheet are blocked). Set `FULL=1` to list every screen.
+- `node tools/noto-anim.mjs` refreshes the table of emoji that have Noto animated versions.
+
+The test also checks the dashboard against labelled fixture records: no incident, zero follow-ups, an unresolved case with
+unknown times, a work trip where payer and approver differ, skipped questions, no bonus-round interest, an interview opt-out,
+and a `?test=1` record that must be left out.
+
+## Questionnaire v2 (research audit, 20 Nov 2026)
+
+The core flow asks what actually happened: profile → preparation and booking changes → the main incident and its
+impact → recovery → helpful service → after the trip → optional interview. App ideas, trade-offs, AI comfort and pricing
+moved to an optional, clearly labelled bonus round that is analysed separately. Story boxes show neutral prompts and never
+insert text. Numbers start blank (no untouched defaults), follow-ups accept zero or can't recall, and the idea ranking allows
+up to three, None or Not sure. See [apps-script/SETUP.md](apps-script/SETUP.md) for versions and test records.
 
 ## How responses are stored (Netlify backup)
 

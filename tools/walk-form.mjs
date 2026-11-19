@@ -57,15 +57,19 @@ const walker = `(async (mode, variant) => {
     if (main.querySelector('#cn')) { const s = (sel, v) => { const e = main.querySelector(sel); e.value = v; e.dispatchEvent(new Event('input')); }; s('#cn', 'Test Person'); s('#cp', '+91 98765 43210'); main.querySelectorAll('.seg button')[1].click(); go(); continue; }
     if (main.querySelector('.slot')) { const sl = main.querySelectorAll('.slot'); sl[0].querySelectorAll('.day')[1].click(); sl[0].querySelectorAll('.chip')[4].click(); sl[1].querySelectorAll('.day')[2].click(); sl[1].querySelectorAll('.chip')[5].click(); go(); continue; }
     if (main.querySelector('.scale')) { main.querySelectorAll('.sc')[variant ? 4 : 2].click(); const ta = main.querySelector('textarea'); if (ta) { ta.value = 'We lost about 5 hours and nobody told us anything until the gate.'; ta.dispatchEvent(new Event('input')); } go(); continue; }
-    if (/top 3/.test(t)) { const o = main.querySelectorAll('.opt'); [1, 11, 3].forEach(i => o[i].click()); go(); continue; }
+    if (main.querySelector('.rk-slot')) { const o = main.querySelectorAll('.opt'); [1, 11, 3].forEach(i => o[i].click()); go(); continue; }
+    // variant 1 reports two problems, so "Which one affected you most?" appears
+    if (variant && /inconvenience or problem/.test(t)) { const o = main.querySelectorAll('.opts button'); o[0].click(); o[2].click(); go(); continue; }
     const rg = main.querySelector('[role=radiogroup]');
     if (rg) {
       const opts = rg.querySelectorAll('button');
       let i = variant && opts.length > 2 ? 1 : 0;
       if (mode === 'no' && /taken an international trip/.test(t)) i = 1;
       opts[i].click(); await w(700);
-      const g = document.querySelector('#go'); const h = document.querySelector('main h2');
-      if (g && /Submit/.test(g.textContent) && h && h.textContent === t) go();
+      const oth = main.querySelector('.other.on input'); if (oth) { oth.value = 'x'; oth.dispatchEvent(new Event('input')); }
+      // singles with an optional story (and the last screen) wait for Next instead of moving on by themselves
+      const h = document.querySelector('main h2');
+      if (h && h.textContent === t) go();
       continue;
     }
     const b = main.querySelector('.chips button, .opts button');
@@ -78,7 +82,7 @@ const walker = `(async (mode, variant) => {
 try {
   const log = await evaluate(walker);
   console.log(`${mode} (variant ${variant}): ${log.length} steps`);
-  console.log("  " + log.slice(0, 3).join("\n  ") + "\n  …\n  " + log.slice(-3).join("\n  "));
+  console.log("  " + (process.env.FULL ? log.join("\n  ") : log.slice(0, 3).join("\n  ") + "\n  …\n  " + log.slice(-3).join("\n  ")));
   await wait(1500); // let the last keepalive fetches land
 } finally {
   ws.close(); proc.kill();
