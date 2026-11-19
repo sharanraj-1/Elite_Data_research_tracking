@@ -12,6 +12,9 @@
  */
 
 /* ============================== config ============================== */
+// Leave empty when you open this script from the Sheet (Extensions → Apps Script).
+// For a standalone script project, put the Sheet's id here (the part of its URL between /d/ and /edit).
+const SPREADSHEET_ID = "";
 const CATALOG = /*__CATALOG__*/null;
 const STAGE_NAMES = /*__STAGES__*/null;
 const CAT_BY_ID = {};
@@ -67,7 +70,7 @@ function doPost(e) {
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function clip_(v, n) { return v == null ? "" : String(v).slice(0, n); }
 function ss_() {
-  const id = PropertiesService.getScriptProperties().getProperty("SHEET_ID");
+  const id = PropertiesService.getScriptProperties().getProperty("SHEET_ID") || SPREADSHEET_ID;
   return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
 }
 
@@ -137,7 +140,9 @@ function appendResponse_(ss, m, now, minutes) {
 
 /* ============================== menu / triggers ============================== */
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu("✈️ Trip Debrief")
+  let ui;
+  try { ui = SpreadsheetApp.getUi(); } catch (e) { return; } // no UI when run outside an open Sheet
+  ui.createMenu("✈️ Trip Debrief")
     .addItem("Refresh dashboard now", "refreshDashboard")
     .addSeparator()
     .addItem("Load demo data (preview)", "seedDemoData")
@@ -174,11 +179,15 @@ function markIdle_() {
 
 /* ============================== setup ============================== */
 function setup() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const bound = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = bound || (SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : null);
+  if (!ss) throw new Error("No Sheet found. Open this script from the Sheet (Extensions → Apps Script), or set SPREADSHEET_ID at the top of the file.");
   PropertiesService.getScriptProperties().setProperty("SHEET_ID", ss.getId());
   ss.setSpreadsheetTimeZone(CFG.TZ);
   try { ss.setSpreadsheetLocale(CFG.LOCALE); } catch (e) { /* keep the sheet's locale */ }
-  ss.setRecalculationInterval(SpreadsheetApp.RecalculationInterval.ON_CHANGE_AND_MINUTE);
+  // Keeps NOW()-based "on it now" counts fresh. Google rejects this from some standalone scripts; then set it
+  // by hand in File → Settings → Calculation → "On change and every minute".
+  try { ss.setRecalculationInterval(SpreadsheetApp.RecalculationInterval.ON_CHANGE_AND_MINUTE); } catch (e) { console.warn("Recalculation not set: " + e.message); }
 
   dataSheet_(ss, T.events, EVENT_HEAD, [150, 230, 80, 70, 130, 110, 260, 110, 80, 120]);
   dataSheet_(ss, T.sessions, SESSION_HEAD, [230, 150, 150, 100, 90, 130, 300, 120, 90, 80, 120, 150, 90, 170, 170, 300]);
@@ -196,10 +205,13 @@ function setup() {
 
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "tick") ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger("tick").timeBased().everyMinutes(1).create();
+  // A standalone script gets no automatic onOpen, so install one to show the menu.
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "onOpen") ScriptApp.deleteTrigger(t); });
+  if (!bound) ScriptApp.newTrigger("onOpen").forSpreadsheet(ss).onOpen().create();
 
   refreshDashboard();
   ss.setActiveSheet(ss.getSheetByName(T.overview));
-  ss.toast("Setup done. Next: Deploy → New deployment → Web app, then paste the URL into the form.", "✈️ Trip Debrief", 15);
+  if (bound) ss.toast("Setup done. Next: Deploy → New deployment → Web app, then paste the URL into the form.", "✈️ Trip Debrief", 15);
 }
 
 function sheet_(ss, name) { return ss.getSheetByName(name) || ss.insertSheet(name); }

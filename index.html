@@ -485,7 +485,7 @@ const CHEERS = ["You're flying through this ✈️","Smooth landing 🛬","First
 
 /* ================= live tracking (Google Sheets) ================= */
 // Paste your Apps Script web app URL here (ends in /exec). Leave empty to turn tracking off.
-const SHEETS_URL = "";
+const SHEETS_URL = "https://script.google.com/macros/s/AKfycbwwGMtAOtd4xdDABmHFfHvVLtFXAyO4Z7-dCC7ZQ65WSmQlT6avOcpaPIpYKCYW_9XQrw/exec";
 const DEVICE = matchMedia("(max-width:640px)").matches ? "mobile" : matchMedia("(pointer:coarse)").matches ? "tablet" : "desktop";
 const SOURCE = (() => {
   const u = new URLSearchParams(location.search).get("utm_source");

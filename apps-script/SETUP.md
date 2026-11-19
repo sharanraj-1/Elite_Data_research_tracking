@@ -9,6 +9,12 @@ Takes about 5 minutes, once. After that every answer flows into your Google Shee
 3. Delete everything in `Code.gs`, then paste the whole of [`Code.gs`](Code.gs) from this folder.
 4. Click **Save**.
 
+If you created the script somewhere else (a standalone project from script.google.com), set
+`SPREADSHEET_ID` at the top of `Code.gs` to your Sheet's id, the part of its URL between `/d/` and `/edit`.
+`setup` then adds the **✈️ Trip Debrief** menu through an open trigger. Google may refuse to set the
+recalculation interval from a standalone script. If the log shows "Recalculation not set", open the Sheet and set
+**File → Settings → Calculation → Recalculation** to **On change and every minute**.
+
 ## 2. Run setup
 
 1. In the toolbar function picker, choose **`setup`** and click **Run**.
