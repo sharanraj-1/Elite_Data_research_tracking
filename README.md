@@ -16,11 +16,23 @@ It's a single `index.html` with no build step. It runs on Netlify, and Netlify F
 
 Optional: under **Forms → Form notifications** you can get an email for every new response.
 
-## How responses are stored
+## Live dashboard in Google Sheets
+
+The form can stream every visit, answer and drop-off into a Google Sheet. The Sheet holds the full
+dashboard: overview, live drop-off funnel, pain points, preferences, strategy, and auto-written insights.
+Setup takes about 5 minutes. Follow [apps-script/SETUP.md](apps-script/SETUP.md).
+
+Tooling (Node 18+, no installs):
+
+- `node tools/build-apps-script.mjs` regenerates `apps-script/Code.gs` from the questions in `index.html`.
+- `node tools/test-apps-script.mjs [events.jsonl]` runs the script against a mock Sheet, using demo data and optionally real captured payloads.
+- `node tools/walk-form.mjs http://localhost:5178/ full|no|"drop:<question text>"` clicks through the form in headless Chrome.
+
+## How responses are stored (Netlify backup)
 
 - Each question is its own column (`dest`, `trip_issue`, `features_top3` and so on).
   The `answers_json` column holds the full response as JSON.
-- Multi-select answers are comma-separated. Ranked answers (`features_top3`) are in rank order.
+- Multi-select answers are joined with ` | `, because some answer labels contain commas. Ranked answers (`features_top3`) are in rank order.
 - Scales are stored as `3 - Some scrambling` so they sort numerically.
 - Contact fields (`contact_name`, `contact_phone`, `call_type`, `slot1`, `slot2`, `timezone`) are
   sent only when the person opts in to the 15-minute chat.

@@ -483,6 +483,26 @@ function issueYes(a){ return a.trip_issue && !["No inconvenience at all","Can't 
 
 const CHEERS = ["You're flying through this ✈️","Smooth landing 🛬","First-class answers 🥂","Turbulence-free 🌤️","Window seat energy 🪟","Upgrade unlocked ⬆️","That's a passport-worthy answer 🛂","Jet-setter pace 🚀","Fasten your seatbelt, nearly there 💺"];
 
+/* ================= live tracking (Google Sheets) ================= */
+// Paste your Apps Script web app URL here (ends in /exec). Leave empty to turn tracking off.
+const SHEETS_URL = "";
+const DEVICE = matchMedia("(max-width:640px)").matches ? "mobile" : matchMedia("(pointer:coarse)").matches ? "tablet" : "desktop";
+const SOURCE = (() => {
+  const u = new URLSearchParams(location.search).get("utm_source");
+  if (u) return u.toLowerCase().slice(0, 40);
+  try { return document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, "") : "direct"; } catch (e) { return "direct"; }
+})();
+let sid = null, viewT = 0;
+const newSid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12));
+function send(type, extra = {}){
+  if (!SHEETS_URL || !sid) return Promise.resolve(false);
+  const body = JSON.stringify({v:1, type, sid, device:DEVICE, src:SOURCE, ...extra});
+  // text/plain keeps this a "simple" request, so the browser skips the CORS preflight Apps Script can't answer.
+  return fetch(SHEETS_URL, {method:"POST", mode:"no-cors", keepalive: body.length < 60000, headers:{"Content-Type":"text/plain;charset=utf-8"}, body})
+    .then(() => true, () => false);
+}
+const short = v => Array.isArray(v) ? v.join(" | ") : (v == null ? "" : String(v));
+
 /* ================= state ================= */
 const LS = "tripDebrief.v1";
 let A = {}, hist = [], cur = -1, miles = 0, earned = {}, stamped = {}, answeredInStage = 0;
@@ -490,7 +510,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const main = $("#main");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function save(){ try{ localStorage.setItem(LS, JSON.stringify({A, hist, cur, miles, earned, stamped})); }catch(e){} }
+function save(){ try{ localStorage.setItem(LS, JSON.stringify({A, hist, cur, miles, earned, stamped, sid})); }catch(e){} }
 function load(){ try{ return JSON.parse(localStorage.getItem(LS) || "null"); }catch(e){ return null; } }
 function clear(){ try{ localStorage.removeItem(LS); }catch(e){} }
 
@@ -643,6 +663,8 @@ function renderQ(i, dir){
   const card = h("section", {class:"card", "aria-labelledby":"qt"}, stubFor(q), h("div", {class:"perf"}), body);
   swap(card, dir);
   refresh(); progress(); save();
+  viewT = Date.now();
+  send("view", {qid:q.id});
   setTimeout(() => { const f = card.querySelector("[data-autofocus]"); if (f && !matchMedia("(pointer:coarse)").matches) f.focus(); }, 450);
 }
 function refresh(){
@@ -972,7 +994,11 @@ function next(skipped){
       if (answeredInStage % 3 === 0) toast(CHEERS[Math.floor(Math.random() * CHEERS.length)]);
     }
   }
-  if (q.id === "gate_trip" && A.gate_trip === "No") return exitScreen();
+  const val = q.type === "tot" ? (A.tot || []).filter(Boolean) : q.type === "contact" ? (A.call_type || "") : q.type === "slots" ? [A.slot1, A.slot2] : A[q.id];
+  const answers = collect();
+  send("answer", {qid:q.id, value: skipped ? "(skipped)" : short(val).slice(0, 300), ms: Date.now() - viewT,
+    answers, n: Object.keys(answers).length, persona: persona()[1]});
+  if (q.id === "gate_trip" && A.gate_trip === "No"){ send("exit", {qid:q.id}); return exitScreen(); }
   const ni = nextIdx(cur);
   hist.push(cur);
   if (ni === -1) return finish();
@@ -1008,13 +1034,13 @@ function welcome(){
       h("div", {}, h("b", {}, "Private"), "contact only if you opt in")),
     h("div", {class:"nav"},
       resume ? h("button", {class:"back", onclick:() => { clear(); A = {}; hist = []; earned = {}; stamped = {}; setMiles(0); start(); }}, "Start over") : h("span"),
-      h("button", {class:"go", "data-autofocus":"", onclick: resume ? () => { A = saved.A; hist = saved.hist || []; earned = saved.earned || {}; stamped = saved.stamped || {}; setMiles(saved.miles || 0); renderQ(saved.cur, 1); } : start}, resume ? "Pick up where you left off ✈️" : "Board now ✈️")),
+      h("button", {class:"go", "data-autofocus":"", onclick: resume ? () => { A = saved.A; hist = saved.hist || []; earned = saved.earned || {}; stamped = saved.stamped || {}; sid = saved.sid || newSid(); setMiles(saved.miles || 0); renderQ(saved.cur, 1); } : start}, resume ? "Pick up where you left off ✈️" : "Board now ✈️")),
     h("div", {class:"barcode", "aria-hidden":"true"}));
   const card = h("section", {class:"card welcome", "aria-label":"Welcome"}, h("div", {class:"stub"}, h("span", {class:"st"}, "🎫 Boarding pass"), h("span", {}, "Gate opens now")), h("div", {class:"perf"}), body);
   swap(card, 1);
   setTimeout(() => { const b = card.querySelector("[data-autofocus]"); if (b && !matchMedia("(pointer:coarse)").matches) b.focus(); }, 450);
 }
-function start(){ hist = []; renderQ(0, 1); }
+function start(){ hist = []; sid = newSid(); send("start"); renderQ(0, 1); }
 
 function exitScreen(){
   ctx = null;
@@ -1058,8 +1084,9 @@ function stampScreen(stageId, then){
   setTimeout(() => btn.focus(), 700);
   function close(){
     removeEventListener("keydown", onKey, true);
-    const fin = () => { ov.remove(); then(); };
-    if (reduced) fin(); else ov.animate([{opacity:1}, {opacity:0}], {duration:200, fill:"forwards"}).onfinish = fin;
+    let done = false;
+    const fin = () => { if (done) return; done = true; ov.remove(); then(); };
+    if (reduced) fin(); else { ov.animate([{opacity:1}, {opacity:0}], {duration:200, fill:"forwards"}).onfinish = fin; setTimeout(fin, 320); }
   }
   function onKey(e){ if (e.key === "Enter" || e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); close(); } }
   setTimeout(() => addEventListener("keydown", onKey, true), 400);
@@ -1078,21 +1105,29 @@ function persona(){
 }
 const isLocal = location.protocol === "file:" || ["localhost","127.0.0.1",""].includes(location.hostname);
 
-function flatten(){
+/** Answers that still apply, keeping arrays and numbers (sent to Google Sheets for analysis). */
+function collect(){
   const out = {};
   for (const [k, v] of Object.entries(A)){
     if (k === "tot" || k === "contact" || k === "slots") continue;
-    if (v == null || v === "") continue;
-    out[k] = Array.isArray(v) ? v.join(", ") : String(v);
+    if (v == null || v === "" || (Array.isArray(v) && !v.length)) continue;
+    out[k] = Array.isArray(v) ? v.slice() : v;
   }
   if (Array.isArray(A.tot)) A.tot.forEach((v, j) => { if (v) out["tot_" + (j + 1)] = v; });
   if (A.followup !== "Yes, happy to chat") ["contact_name","contact_phone","call_type","slot1","slot2","timezone"].forEach(k => delete out[k]);
   // drop answers for questions that ended up hidden
   Q.forEach(q => { if (!visible(q)) { delete out[q.id]; delete out[q.id + "_other"]; delete out[q.id + "_story"]; } });
   // a story that is only an untouched starter carries no information
-  Q.forEach(q => { if (!q.story) return; const k = q.id + "_story"; const t = (out[k] || "").trim();
+  Q.forEach(q => { if (!q.story) return; const k = q.id + "_story"; const t = String(out[k] || "").trim();
     if (!t || q.story.starters.some(s => s.replace(/…$/, "").trim() === t)) delete out[k]; });
   Q.forEach(q => { if (q.other &&!(A[q.id] === q.other.when || has(A[q.id], q.other.when))) delete out[q.id + "_other"]; });
+  if (typeof out.contact_phone === "string" && out.contact_phone.replace(/\D/g, "").length < 5) delete out.contact_phone;
+  return out;
+}
+/** Netlify Forms version: one flat string per field; multi-selects joined with " | " (labels can contain commas). */
+function flatten(){
+  const out = {};
+  for (const [k, v] of Object.entries(collect())) out[k] = Array.isArray(v) ? v.join(" | ") : String(v);
   out.persona = persona()[1];
   out.miles = String(miles);
   out.submitted_at = new Date().toISOString();
@@ -1109,17 +1144,13 @@ async function finish(){
   const declared = new Set([...document.forms["trip-debrief"].elements].map(e => e.name));
   const missing = Object.keys(data).filter(k => !declared.has(k));
   if (missing.length) console.warn("Fields not declared in hidden Netlify form:", missing);
-  let ok = true;
-  if (isLocal){
-    console.info("Local preview: not sending. Payload:", data);
-    await new Promise(r => setTimeout(r, 900));
-  } else {
-    try{
-      const res = await fetch("/", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"},
-        body: new URLSearchParams({"form-name":"trip-debrief", ...data}).toString()});
-      ok = res.ok;
-    }catch(e){ ok = false; }
-  }
+  // Google Sheets is the main store when SHEETS_URL is set; Netlify Forms is a backup copy.
+  const toSheets = send("complete", {answers: collect(), n: Object.keys(collect()).length, persona: data.persona, miles});
+  const toNetlify = isLocal ? Promise.resolve(false) : fetch("/", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"},
+      body: new URLSearchParams({"form-name":"trip-debrief", ...data}).toString()}).then(r => r.ok, () => false);
+  const [sheetsOk, netlifyOk] = await Promise.all([toSheets, toNetlify, new Promise(r => setTimeout(r, 700))]);
+  if (isLocal && !SHEETS_URL) console.info("Local preview, nothing sent. Payload:", data);
+  const ok = isLocal || (SHEETS_URL ? sheetsOk : netlifyOk);
   if (!ok){
     status.replaceChildren(h("span", {}, "⚠️ We couldn't send it. Check your connection, then "), h("button", {class:"go", onclick:finish}, "Try again"));
     return;
