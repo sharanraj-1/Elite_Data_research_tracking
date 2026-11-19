@@ -1,0 +1,1177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trip Debrief ✈️</title>
+<meta name="description" content="Tell us about your last trip abroad. A 6-minute research survey by Karan and Sharan.">
+<meta name="theme-color" content="#2433E6">
+<meta property="og:title" content="Trip Debrief ✈️ Tell us about your last trip abroad">
+<meta property="og:description" content="Collect 5 passport stamps in about 6 minutes. Student research on international travel.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Unbounded:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Windows has no flag emoji glyphs; this font covers only the flag code points. */
+@font-face{font-family:"Twemoji Country Flags";unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E0063,U+E0065,U+E0067,U+E006C,U+E006E,U+E0073-E0074,U+E0077,U+E007F;src:url("https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1.8/dist/TwemojiCountryFlags.woff2") format("woff2");font-display:swap}
+:root{
+  --blue:#2433E6; --blue-lt:#3B4BF2; --blue-dk:#1824B8;
+  --ink:#0B1257; --ink-soft:#4A5394; --paper:#FFFFFF; --mist:#EEF1FF;
+  --sun:#FFC83D; --coral:#FF5B57; --lagoon:#14C9A6;
+  --display:"Twemoji Country Flags", "Unbounded", system-ui, sans-serif;
+  --body:"Twemoji Country Flags", "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r-card:28px; --r-tile:16px;
+  --shadow:4px 4px 0 var(--ink);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--blue); color:var(--ink); font-family:var(--body);
+  font-size:17px; line-height:1.5; -webkit-font-smoothing:antialiased;
+  overflow-x:hidden; min-height:100dvh;
+}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- sky ---------- */
+.sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.cloud{position:absolute;background:var(--blue-lt);border-radius:999px;opacity:.55;animation:drift linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;background:inherit;border-radius:50%}
+.cloud::before{width:55%;height:160%;left:14%;bottom:20%}
+.cloud::after{width:40%;height:120%;right:12%;bottom:30%}
+.c1{width:320px;height:70px;top:14%;left:-340px;animation-duration:95s}
+.c2{width:220px;height:50px;top:62%;left:-240px;animation-duration:120s;animation-delay:-50s}
+.c3{width:420px;height:90px;top:82%;left:-440px;animation-duration:140s;animation-delay:-90s;opacity:.4}
+.c4{width:180px;height:40px;top:36%;left:-200px;animation-duration:80s;animation-delay:-20s;opacity:.35}
+@keyframes drift{to{transform:translateX(calc(100vw + 480px))}}
+.arc{position:absolute;inset:auto -10% -30% -10%;height:80vh;border:2px dashed rgba(255,255,255,.14);border-radius:50% 50% 0 0;border-bottom:none}
+
+/* ---------- top bar ---------- */
+.top{position:relative;z-index:2;max-width:880px;margin:0 auto;padding:18px 16px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font-family:var(--display);font-weight:700;color:#fff;font-size:17px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.logo b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--sun);font-size:17px;box-shadow:2px 2px 0 var(--ink)}
+.miles{font-family:var(--display);font-weight:600;font-size:13px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:6px 12px 6px 10px;box-shadow:3px 3px 0 var(--ink);display:flex;gap:6px;align-items:center;opacity:0;transform:translateY(-8px);transition:.4s}
+.miles.on{opacity:1;transform:none}
+.miles.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.15) rotate(-3deg)}}
+
+/* ---------- route ---------- */
+.route{position:relative;z-index:2;max-width:880px;margin:22px auto 0;padding:0 34px;height:64px;opacity:0;transition:opacity .5s}
+.route.on{opacity:1}
+.route:not(.on){height:0;margin-top:0;overflow:hidden}
+.track{position:absolute;left:34px;right:34px;top:20px;border-top:3px dashed rgba(255,255,255,.45)}
+.done-track{position:absolute;left:34px;top:18px;height:7px;background:var(--sun);border-radius:9px;border:2px solid var(--ink);width:0;transition:width .9s cubic-bezier(.6,0,.2,1)}
+.stop{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
+.stop i{font-style:normal;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--blue-dk);border:2px solid rgba(255,255,255,.5);font-size:19px;transition:.4s}
+.stop span{font-size:12px;font-weight:600;color:rgba(255,255,255,.75);white-space:nowrap}
+.stop.reached i{background:var(--paper);border-color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.stop.now span{color:#fff}
+.plane{position:absolute;top:-20px;left:34px;font-size:26px;transform:translateX(-50%);transition:left .9s cubic-bezier(.6,0,.2,1);filter:drop-shadow(2px 3px 0 rgba(11,18,87,.5))}
+.plane span{display:inline-block;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-4deg)}}
+
+/* ---------- stage ---------- */
+main{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:22px 16px 48px}
+.card{background:var(--paper);border:2.5px solid var(--ink);border-radius:var(--r-card);box-shadow:8px 8px 0 var(--ink);position:relative}
+.stub{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 26px 14px;font-size:14px;font-weight:600;color:var(--ink-soft)}
+.stub .st{display:flex;align-items:center;gap:8px;color:var(--ink)}
+.perf{position:relative;border-top:2.5px dashed #C9CEF0;margin:0 18px}
+.perf::before,.perf::after{content:"";position:absolute;top:-15px;width:28px;height:28px;border-radius:50%;background:var(--blue);border:2.5px solid var(--ink)}
+.perf::before{left:-35px;clip-path:inset(0 0 0 50%)}
+.perf::after{right:-35px;clip-path:inset(0 50% 0 0)}
+.body{padding:26px 26px 22px}
+h1,h2{font-family:var(--display);letter-spacing:-.02em;margin:0;color:var(--ink)}
+h2.q{font-size:clamp(21px,3.6vw,28px);line-height:1.22;font-weight:600;max-width:30ch}
+.sub{margin:10px 0 0;color:var(--ink-soft);font-size:16px;max-width:58ch}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
+.opts.one{grid-template-columns:1fr}
+.opt{position:relative;display:flex;align-items:center;gap:12px;text-align:left;padding:13px 14px;background:var(--paper);border:2px solid var(--ink);border-radius:var(--r-tile);box-shadow:3px 3px 0 var(--ink);transition:transform .12s,box-shadow .12s,background .15s;min-height:58px;line-height:1.3;font-weight:500}
+.opt:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink);background:var(--mist)}
+.opt:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.opt .em{font-size:24px;flex:none;width:30px;text-align:center}
+.opt .lb{flex:1}
+.opt .k{flex:none;font-family:var(--display);font-size:11px;font-weight:600;width:22px;height:22px;border-radius:6px;border:1.5px solid #B9BFE6;color:var(--ink-soft);display:grid;place-items:center}
+.opt[aria-pressed="true"],.opt[aria-checked="true"]{background:var(--sun)}
+.opt[aria-pressed="true"] .k,.opt[aria-checked="true"] .k{background:var(--ink);color:#fff;border-color:var(--ink)}
+.opt.pop{animation:pop .35s}
+@keyframes pop{40%{transform:scale(1.04) rotate(-.6deg)}}
+.opt.dim{opacity:.45}
+.opt .rk{flex:none;font-family:var(--display);font-weight:700;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--sun);display:grid;place-items:center;font-size:14px}
+
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);box-shadow:2px 2px 0 var(--ink);font-weight:500;transition:transform .12s,background .15s}
+.chip:hover{background:var(--mist)}
+.chip[aria-pressed="true"]{background:var(--sun)}
+.chip .em{font-size:19px}
+
+.other{margin-top:14px;display:none}
+.other.on{display:block;animation:rise .3s}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.field{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--mist);border:2px solid var(--ink);border-radius:14px;padding:13px 15px;outline:none;transition:background .2s}
+.field:focus{background:#fff;box-shadow:3px 3px 0 var(--sun)}
+textarea.field{min-height:96px;resize:vertical;line-height:1.45}
+label.fl{display:block;font-weight:600;font-size:15px;margin:18px 0 8px}
+label.fl small{font-weight:500;color:var(--ink-soft)}
+
+/* scale */
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:22px}
+.sc{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px 12px;border:2px solid var(--ink);border-radius:var(--r-tile);background:var(--paper);box-shadow:3px 3px 0 var(--ink);transition:transform .15s,background .15s;font-size:13px;font-weight:600;line-height:1.2;text-align:center}
+.sc .em{font-size:32px;transition:transform .25s}
+.sc:hover .em{transform:scale(1.15) rotate(-6deg)}
+.sc[aria-checked="true"]{background:var(--sun);transform:translateY(-4px)}
+.sc[aria-checked="true"] .em{transform:scale(1.25)}
+
+/* story */
+.story{margin-top:22px;padding:16px;border-radius:18px;background:var(--mist);border:2px dashed #AEB5E8}
+.story h3{margin:0 0 4px;font-family:var(--display);font-size:14px;font-weight:600}
+.story p{margin:0 0 12px;font-size:14px;color:var(--ink-soft)}
+.starters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.starter{border:1.5px solid var(--ink);background:#fff;border-radius:999px;padding:6px 12px;font-size:14px}
+.starter:hover{background:var(--sun)}
+.story textarea.field{background:#fff}
+
+/* stepper */
+.stepper{display:flex;align-items:center;gap:18px;margin-top:26px}
+.stepper button{width:60px;height:60px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);box-shadow:3px 3px 0 var(--ink);font-size:28px;font-weight:700;display:grid;place-items:center}
+.stepper button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.stepper output{font-family:var(--display);font-size:56px;font-weight:700;min-width:96px;text-align:center;line-height:1}
+.crowd{margin-top:16px;font-size:24px;line-height:1.3;min-height:34px;word-break:break-all}
+.crowd span{display:inline-block;animation:pop .3s}
+
+/* slider */
+.slider{margin-top:30px}
+.slider .read{display:flex;align-items:baseline;gap:14px;margin-bottom:16px}
+.slider .big{font-family:var(--display);font-size:46px;font-weight:700;line-height:1}
+.slider .tag{font-weight:600;font-size:18px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;border-radius:99px;background:linear-gradient(90deg,var(--lagoon),var(--sun),var(--coral));border:2px solid var(--ink);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);cursor:grab;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><text x='50%' y='58%' font-size='20' text-anchor='middle' dominant-baseline='middle'>✈️</text></svg>")}
+input[type=range]::-moz-range-thumb{width:36px;height:36px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);cursor:grab}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-soft);margin-top:10px;font-weight:600}
+
+/* this or that */
+.tot{margin-top:22px}
+.tot-count{display:flex;gap:6px;margin-bottom:14px}
+.tot-count button{width:26px;height:8px;border-radius:9px;border:1.5px solid var(--ink);background:#fff;padding:0}
+.tot-count button.done{background:var(--ink)}
+.tot-count button.cur{background:var(--sun)}
+.pair{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch}
+.side{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:20px 18px;min-height:150px;border:2px solid var(--ink);border-radius:22px;background:var(--paper);box-shadow:4px 4px 0 var(--ink);text-align:left;font-weight:600;font-size:17px;line-height:1.3;transition:transform .15s,background .15s}
+.side .em{font-size:38px}
+.side:hover{transform:translateY(-3px) rotate(-1deg);background:var(--mist)}
+.side.b:hover{transform:translateY(-3px) rotate(1deg)}
+.side[aria-pressed="true"]{background:var(--sun)}
+.vs{align-self:center;font-family:var(--display);font-weight:800;font-size:15px;width:44px;height:44px;border-radius:50%;background:var(--coral);color:#fff;border:2px solid var(--ink);display:grid;place-items:center;transform:rotate(-8deg)}
+
+/* slots */
+.slot{margin-top:20px;padding:16px;border:2px solid var(--ink);border-radius:20px;box-shadow:3px 3px 0 var(--ink)}
+.slot h3{margin:0 0 10px;font-family:var(--display);font-size:15px;font-weight:600;display:flex;justify-content:space-between;gap:10px}
+.slot h3 small{font-family:var(--body);font-size:14px;color:var(--ink-soft);font-weight:600;text-align:right}
+.days{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
+.days{scrollbar-width:thin;scrollbar-color:var(--ink) transparent}
+.days::-webkit-scrollbar{height:6px}.days::-webkit-scrollbar-thumb{background:var(--ink);border-radius:9px}
+.day{flex:none;scroll-snap-align:start;width:62px;padding:8px 0;border:2px solid var(--ink);border-radius:14px;background:#fff;text-align:center;line-height:1.15}
+.day b{display:block;font-family:var(--display);font-size:20px}
+.day small{font-size:12px;font-weight:600;color:var(--ink-soft)}
+.day[aria-pressed="true"]{background:var(--sun)}
+.times{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden;margin-top:8px;box-shadow:2px 2px 0 var(--ink)}
+.seg button{border:0;background:#fff;padding:11px 18px;font-weight:600;display:flex;gap:8px;align-items:center}
+.seg button+button{border-left:2px solid var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--sun)}
+select.field{appearance:none;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9'><path d='M1 1l6 6 6-6' stroke='%230B1257' stroke-width='2.4' fill='none'/></svg>");background-repeat:no-repeat;background-position:right 16px center;padding-right:42px}
+
+/* nav */
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:28px}
+.back{border:0;background:none;font-weight:600;color:var(--ink-soft);padding:10px 6px;display:flex;gap:6px;align-items:center}
+.back:hover{color:var(--ink)}
+.right{display:flex;align-items:center;gap:14px}
+.hint{font-size:13px;color:var(--ink-soft)}
+.hint kbd{font-family:var(--body);font-weight:700;border:1.5px solid #B9BFE6;border-bottom-width:3px;border-radius:6px;padding:0 6px;font-size:12px}
+.go{font-family:var(--display);font-weight:600;font-size:16px;padding:14px 26px;border-radius:999px;border:2.5px solid var(--ink);background:var(--coral);color:#fff;box-shadow:4px 4px 0 var(--ink);transition:transform .12s,box-shadow .12s,opacity .2s}
+.go:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.go:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.go:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:4px 4px 0 var(--ink)}
+.skip{border:0;background:none;font-weight:600;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;padding:8px}
+.err{color:#C42621;font-weight:600;font-size:14px;margin-top:12px;min-height:1px}
+
+/* welcome */
+.welcome .body{padding:30px 30px 28px}
+.ticket-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:14px;margin-bottom:22px}
+.port small{display:block;font-size:13px;font-weight:600;color:var(--ink-soft)}
+.port b{font-family:var(--display);font-size:clamp(30px,7vw,48px);font-weight:800;line-height:1;letter-spacing:-.03em}
+.port.r{text-align:right}
+.mid{font-size:30px;padding-bottom:4px;animation:bob 2.4s ease-in-out infinite}
+.welcome h1{font-size:clamp(28px,5.2vw,44px);line-height:1.08;font-weight:700;max-width:16ch}
+.welcome .lede{margin:16px 0 0;font-size:17px;max-width:56ch}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:24px 0 4px;border:2px solid var(--ink);border-radius:18px;overflow:hidden}
+.facts div{padding:12px 14px;font-size:14px;color:var(--ink-soft);font-weight:500}
+.facts div+div{border-left:2px dashed #C9CEF0}
+.facts b{display:block;font-family:var(--display);font-size:18px;color:var(--ink);font-weight:700}
+.barcode{height:44px;margin-top:22px;border-radius:6px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 5px,var(--ink) 5px 6px,transparent 6px 9px,var(--ink) 9px 12px,transparent 12px 14px);opacity:.9}
+
+/* stamp overlay */
+.overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(11,18,87,.55);backdrop-filter:blur(4px)}
+.passport{width:min(440px,100%);background:#FDFBF4;border:2.5px solid var(--ink);border-radius:26px;box-shadow:10px 10px 0 var(--ink);padding:26px 24px 24px;text-align:center;position:relative;overflow:hidden}
+.passport::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 22px,rgba(36,51,230,.04) 22px 23px);pointer-events:none}
+.pp-head{font-size:13px;font-weight:600;color:var(--ink-soft);display:flex;justify-content:space-between}
+.stamp-area{height:200px;display:grid;place-items:center;position:relative}
+.stamp{width:170px;height:170px;border-radius:50%;border:5px solid currentColor;display:grid;place-items:center;position:relative;color:var(--coral);transform:rotate(-12deg)}
+.stamp::before{content:"";position:absolute;inset:8px;border-radius:50%;border:2px dashed currentColor}
+.stamp-in{display:flex;flex-direction:column;align-items:center;gap:2px;font-family:var(--display);font-weight:800;text-transform:none;line-height:1.05}
+.stamp-in .se{font-size:42px}
+.stamp-in .sn{font-size:16px;max-width:120px}
+.stamp-in .sd{font-size:11px;font-weight:600;opacity:.85}
+.mini-stamps{display:flex;justify-content:center;gap:8px;margin:6px 0 4px}
+.mini-stamps span{width:34px;height:34px;border-radius:50%;border:2px dashed #B9BFE6;display:grid;place-items:center;font-size:16px}
+.mini-stamps span.got{border:2px solid var(--ink);background:var(--sun)}
+.passport h2{font-size:24px;line-height:1.15;margin-top:8px}
+.passport p{margin:10px auto 18px;color:var(--ink-soft);max-width:34ch}
+
+/* toast */
+.toast{position:fixed;left:50%;top:18px;z-index:30;transform:translate(-50%,-220%);background:var(--ink);color:#fff;font-weight:600;padding:10px 18px;border-radius:999px;box-shadow:3px 3px 0 var(--sun);transition:transform .45s cubic-bezier(.3,1.4,.5,1);white-space:nowrap;font-size:15px}
+.toast.on{transform:translate(-50%,0)}
+
+/* confetti */
+.conf{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.conf span{position:absolute;font-size:26px;will-change:transform}
+
+/* boarding pass end */
+.pass .body{padding:28px}
+.pass h1{font-size:clamp(26px,5vw,38px);line-height:1.1}
+.bp{margin-top:20px;border:2.5px solid var(--ink);border-radius:22px;overflow:hidden}
+.bp-top{background:var(--ink);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;font-family:var(--display);font-weight:600;font-size:14px}
+.bp-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 18px;padding:18px}
+.bp-grid small{display:block;font-size:12px;color:var(--ink-soft);font-weight:600}
+.bp-grid b{font-family:var(--display);font-size:16px;font-weight:600;line-height:1.25;word-break:break-word}
+.bp-persona{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;background:var(--sun);border:2px solid var(--ink)}
+.bp-persona .em{font-size:40px}
+.bp-persona b{font-size:19px}
+.bp-stamps{display:flex;gap:6px;flex-wrap:wrap}
+.bp-stamps span{width:30px;height:30px;border-radius:50%;background:var(--sun);border:2px solid var(--ink);display:grid;place-items:center;font-size:14px}
+.sending{display:flex;align-items:center;gap:12px;margin-top:18px;font-weight:600}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--mist);border-top-color:var(--blue);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.foot{color:rgba(255,255,255,.7);font-size:13px;text-align:center;margin-top:26px}
+
+@media (max-width:640px){
+  body{font-size:16px}
+  .opts{grid-template-columns:1fr;gap:10px}
+  .body{padding:22px 18px 18px}
+  .stub{padding:14px 18px 12px}
+  .route{padding:0 22px}
+  .track,.done-track{left:22px;right:22px}
+  .plane{left:22px}
+  .route{height:44px;margin-top:16px}
+  .stop span{display:none}
+  .stop i{width:34px;height:34px;font-size:16px}
+  .track{top:16px}.done-track{top:14px}
+  .scale{gap:6px}
+  .sc{padding:10px 2px;font-size:11px}
+  .sc .em{font-size:26px}
+  .pair{grid-template-columns:1fr;gap:10px}
+  .vs{justify-self:center;margin:-4px 0}
+  .side{min-height:0;flex-direction:row;align-items:center;padding:16px}
+  .side .em{font-size:32px}
+  .hint{display:none}
+  .facts{grid-template-columns:1fr}
+  .facts div+div{border-left:0;border-top:2px dashed #C9CEF0}
+  .welcome .body{padding:24px 20px}
+  .bp-grid{grid-template-columns:1fr 1fr}
+  .stepper output{font-size:46px}
+  .slot h3{flex-direction:column;gap:2px}
+  .slot h3 small{text-align:left}
+  .opt .k{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+
+<!-- Netlify Forms: this hidden form lets Netlify detect every field at deploy time. Keep names in sync with FIELDS in the script. -->
+<form name="trip-debrief" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input name="bot-field">
+  <input name="gate_trip"><input name="trip_count"><input name="dest"><input name="dest_other"><input name="when">
+  <input name="purpose"><input name="purpose_other"><input name="companions"><input name="companions_other"><input name="party">
+  <input name="arranged"><input name="agency"><input name="agency_other"><input name="role"><input name="payer"><input name="payer_other"><input name="spend">
+  <input name="pre_issue"><input name="pre_impact"><textarea name="pre_impact_story"></textarea><input name="pre_sorted"><input name="pre_pain">
+  <input name="trip_issue"><input name="trip_issue_other"><input name="trip_hit"><input name="trip_sev"><textarea name="trip_sev_story"></textarea>
+  <input name="trip_contact"><input name="trip_followups"><input name="trip_resolved"><input name="delight_who"><input name="delight_what"><textarea name="delight_what_story"></textarea>
+  <input name="tot_1"><input name="tot_2"><input name="tot_3"><input name="tot_4"><input name="tot_5"><input name="tot_6">
+  <input name="layover"><input name="group_friction"><input name="addons"><input name="upsell_timing">
+  <input name="features_top3"><input name="disruption_mode"><input name="ai_tasks"><input name="support_pref"><input name="data_share"><input name="channel"><input name="msg_freq"><input name="concierge_pay">
+  <input name="followup"><input name="contact_name"><input name="contact_phone"><input name="call_type"><input name="slot1"><input name="slot2"><input name="timezone">
+  <input name="persona"><input name="miles"><input name="submitted_at"><textarea name="answers_json"></textarea>
+</form>
+
+<div class="sky" aria-hidden="true"><div class="arc"></div><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div></div>
+
+<header class="top">
+  <div class="logo"><b aria-hidden="true">✈️</b>Trip Debrief</div>
+  <div class="miles" id="miles" aria-live="polite"><span aria-hidden="true">🪙</span><span id="milesN">0</span>&nbsp;miles</div>
+</header>
+<nav class="route" id="route" aria-label="Survey progress"></nav>
+<main id="main"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="conf" id="conf" aria-hidden="true"></div>
+
+<script>
+(() => {
+"use strict";
+
+/* ================= content ================= */
+const STAGES = [
+  {id:"s1", name:"Check-in",      em:"🧳", stamp:"Checked in",   cheer:"Bags dropped, boarding pass in hand.", color:"#FF5B57"},
+  {id:"s2", name:"Pre-flight",    em:"🛂", stamp:"Cleared",      cheer:"Immigration cleared. Smooth as a lounge espresso.", color:"#2433E6"},
+  {id:"s3", name:"On the ground", em:"🗺️", stamp:"Landed",       cheer:"You just told us the stuff no booking site ever asks. That's gold.", color:"#14C9A6"},
+  {id:"s4", name:"Travel style",  em:"🌴", stamp:"Style noted",  cheer:"We now know exactly how you like to roam.", color:"#E2A000"},
+  {id:"s5", name:"Co-pilot",      em:"🤖", stamp:"Co-pilot built", cheer:"You just designed the app you wish you had on your last trip.", color:"#8A3FFC"},
+  {id:"s6", name:"Final call",    em:"☎️", stamp:"Home",         cheer:"", color:"#0B1257"}
+];
+
+const STORY = {
+  pre: ["I only found out at the airport that…","I had to keep chasing them for…","The documents finally arrived…","Nobody told us that…"],
+  trip:["Our flight was… and we ended up…","We lost about … hours because…","It cost us roughly ₹… extra when…","The worst part was…"],
+  joy: ["Without me asking, they…","They went out of their way to…","It saved us … because…","I still remember when…"]
+};
+
+const has = (v, x) => Array.isArray(v) && v.includes(x);
+const hasAny = (v, xs) => Array.isArray(v) && v.some(x => xs.includes(x));
+const NOISSUE = ["None", "Can't recall"];
+
+const Q = [
+  {id:"gate_trip", stage:"gate", type:"single", title:"Have you taken an international trip in the last 12 months?",
+   sub:"Leisure holidays, work trips, offsites, conferences and incentive trips all count.",
+   opts:[["✈️","Yes"],["🏠","No"]]},
+
+  // ---- S1 check-in
+  {id:"trip_count", stage:"s1", type:"single", title:"How many trips abroad have you taken in the last 12 months?",
+   opts:[["1️⃣","Just 1"],["✌️","2 to 3"],["🌍","4 to 6"],["🛫","7 or more"]]},
+  {id:"dest", stage:"s1", type:"chips", title:"On your most recent trip, where did you go?", sub:"Pick every country you visited.",
+   opts:[["🇦🇪","UAE"],["🇹🇭","Thailand"],["🇸🇬","Singapore"],["🇮🇩","Indonesia (Bali)"],["🇻🇳","Vietnam"],["🇲🇾","Malaysia"],["🇲🇻","Maldives"],["🇱🇰","Sri Lanka"],["🇯🇵","Japan"],["🇬🇧","UK"],["🇫🇷","France"],["🇮🇹","Italy"],["🇨🇭","Switzerland"],["🇪🇸","Spain"],["🇹🇷","Türkiye"],["🇺🇸","USA"],["🇦🇺","Australia"],["🌐","Somewhere else"]],
+   other:{when:"Somewhere else", ph:"Which country or countries?"}},
+  {id:"when", stage:"s1", type:"month", title:"When did that trip start?"},
+  {id:"purpose", stage:"s1", type:"single", title:"What was the main reason for the trip?",
+   opts:[["🏖️","Leisure holiday"],["💼","Work or client meetings"],["🎤","Company offsite, conference or incentive trip"],["🍹","Mix of work and leisure"],["✨","Something else"]],
+   other:{when:"Something else", ph:"Tell us the reason"}},
+  {id:"companions", stage:"s1", type:"multi", title:"Who travelled with you?", sub:"Select all that apply.",
+   opts:[["🧍","I travelled alone"],["💑","Partner or spouse"],["👶","Children"],["👵","Parents or other relatives"],["🍻","Friends"],["👔","Colleagues"],["➕","Someone else"]],
+   exclusive:["I travelled alone"], other:{when:"Someone else", ph:"Who else came along?"}},
+  {id:"party", stage:"s1", type:"stepper", title:"How many of you were travelling, including you?", min:2, max:60, def:2,
+   showIf:a => !has(a.companions,"I travelled alone")},
+  {id:"arranged", stage:"s1", type:"single", title:"How was the trip mainly arranged?",
+   opts:[["🏢","Through a travel company"],["🤝","Through a local travel agent"],["🧭","I booked it myself"],["🧩","A combination"],["🏛️","Employer or company travel desk"],["🤷","Someone else arranged it, not sure how"]]},
+  {id:"agency", stage:"s1", type:"chips", optional:true, title:"Which travel company or agent did you use?", sub:"Pick any that apply, or skip.",
+   showIf:a => ["Through a travel company","Through a local travel agent","A combination"].includes(a.arranged),
+   opts:[["","MakeMyTrip"],["","Thomas Cook"],["","SOTC"],["","Veena World"],["","EaseMyTrip"],["","Cleartrip"],["","Yatra"],["","Pickyourtrail"],["","Booking.com"],["","Agoda"],["","Expedia"],["","Airbnb"],["","A local agent"],["","Another one"]],
+   other:{when:"Another one", ph:"Which one?"}},
+  {id:"role", stage:"s1", type:"single", title:"What was your role in planning it?",
+   opts:[["🧠","I was the main planner"],["🤜","We shared the planning"],["🛋️","Someone else arranged it"],["📋","I was the company organiser or travel coordinator"]]},
+  {id:"payer", stage:"s1", type:"single", title:"Who paid for the trip?",
+   opts:[["💳","Me or others in my travel party"],["🏢","My employer (including reimbursement)"],["⚖️","Shared between employer and travellers"],["✨","Someone else"],["🤐","Not sure or prefer not to say"]],
+   other:{when:"Someone else", ph:"Who paid?"}},
+  {id:"spend", stage:"s1", type:"single", optional:true, title:"Roughly what did the whole trip cost, for everyone?",
+   sub:"Flights and stays included. Optional, and it stays private.",
+   opts:[["💸","Under ₹1 lakh"],["💰","₹1 to 3 lakh"],["💎","₹3 to 5 lakh"],["🥂","₹5 to 10 lakh"],["🛥️","₹10 lakh or more"],["🌐","Paid in another currency or unsure"],["🏢","Employer paid, amount unknown"],["🤐","Prefer not to say"]]},
+
+  // ---- S2 pre-flight
+  {id:"pre_issue", stage:"s2", type:"chips", title:"Between booking and take-off, was anything missing, unclear or late?",
+   sub:"Pick everything that tripped you up before you left.",
+   opts:[["🛂","Visa or entry rules"],["🏨","Hotel confirmation or details"],["🚐","Airport pickup details"],["✈️","Flight changes or new timings"],["📄","Final itinerary or vouchers"],["🛡️","Insurance documents"],["💱","Forex or payment info"],["📶","SIM, eSIM or roaming"],["🎟️","Tour or activity tickets"],["🌦️","What to pack or local conditions"],["✅","None"],["🤔","Can't recall"]],
+   exclusive:NOISSUE},
+  {id:"pre_impact", stage:"s2", type:"scale", title:"How much did that shake up your preparation?",
+   showIf:a => Array.isArray(a.pre_issue) && !hasAny(a.pre_issue, NOISSUE),
+   opts:[["😌","Barely"],["🙂","A little"],["😐","Some scrambling"],["😣","A lot"],["🤯","Nearly derailed it"]],
+   story:{title:"Got a story? Tap a starter", hint:"Optional. One or two lines is plenty.", starters:STORY.pre}},
+  {id:"pre_sorted", stage:"s2", type:"chips", title:"After booking, which of these did you sort out for the trip?",
+   sub:"Anything you arranged between booking and landing.",
+   opts:[["💱","Forex card or cash"],["📶","eSIM or roaming pack"],["🛡️","Travel or medical insurance"],["🛂","Visa"],["🚘","Airport transfers"],["🛋️","Lounge access"],["⬆️","Seat or cabin upgrade"],["🍽️","Restaurant reservations"],["🎟️","Tours and experiences"],["🚗","Self-drive car hire"],["📱","Local apps like Grab, Uber or Bolt"],["🙅","None of these"]],
+   exclusive:["None of these"]},
+  {id:"pre_pain", stage:"s2", type:"single", title:"Which of those was the biggest hassle to sort?",
+   showIf:a => Array.isArray(a.pre_sorted) && a.pre_sorted.length >= 2 && !has(a.pre_sorted,"None of these"),
+   dyn:a => {
+     const src = Q.find(q => q.id === "pre_sorted").opts;
+     return src.filter(o => has(a.pre_sorted, o[1])).concat([["😎","Honestly, none were a hassle"]]);
+   }},
+
+  // ---- S3 on the ground
+  {id:"trip_issue", stage:"s3", type:"single", title:"During the trip, what was the biggest headache?",
+   sub:"Pick the one that hurt most. A trip with zero drama is just as useful to us.",
+   opts:[["⏰","Flight delay or cancellation"],["🧳","Lost or delayed baggage"],["🏨","Hotel not as promised"],["🚐","Transfer late or didn't show"],["💳","Payment or forex trouble"],["📶","No data or connectivity"],["🗣️","Language barrier"],["🤒","Health or safety scare"],["👥","Group coordination chaos"],["🧾","Splitting bills"],["🍽️","Couldn't get bookings for food or activities"],["🌀","Something else"],["🎉","No inconvenience at all"],["🤔","Can't recall"]],
+   other:{when:"Something else", ph:"What went wrong?"}},
+  {id:"trip_hit", stage:"s3", type:"chips", title:"What did it cost you?", sub:"Pick all that took a hit.",
+   showIf:a => issueYes(a),
+   opts:[["⏳","Time"],["💸","Money"],["🗓️","Plans"],["🛋️","Comfort"],["😤","Peace of mind"]]},
+  {id:"trip_sev", stage:"s3", type:"scale", title:"How bad was it, honestly?",
+   showIf:a => issueYes(a),
+   opts:[["🙃","Mild annoyance"],["😕","Irritating"],["😠","Really frustrating"],["😫","Ruined a day"],["💀","Ruined the trip"]],
+   story:{title:"Tell it like a story", hint:"Optional. What happened and what it did to your plans.", starters:STORY.trip}},
+  {id:"trip_contact", stage:"s3", type:"chips", title:"Who did you reach out to?",
+   showIf:a => issueYes(a),
+   opts:[["📱","Booking app support"],["🤝","Travel agent"],["🏨","Hotel staff"],["✈️","Airline"],["🚖","Driver or transfer company"],["🏛️","Company travel desk"],["🙋","Friends or family"],["🧘","Nobody, I sorted it myself"]],
+   exclusive:["Nobody, I sorted it myself"]},
+  {id:"trip_followups", stage:"s3", type:"stepper", title:"How many times did you have to follow up?", min:0, max:30, def:1, icon:"📞",
+   showIf:a => issueYes(a) && Array.isArray(a.trip_contact) && !has(a.trip_contact,"Nobody, I sorted it myself")},
+  {id:"trip_resolved", stage:"s3", type:"single", title:"Did it get resolved?",
+   showIf:a => issueYes(a),
+   opts:[["✅","Yes, fully"],["🌓","Partly"],["❌","No"],["🏳️","I gave up chasing"]]},
+  {id:"delight_who", stage:"s3", type:"single", title:"Who made you feel looked after on this trip?",
+   sub:"Think of the moment someone saved you effort.",
+   opts:[["🤝","Agent or travel company"],["🏨","Hotel"],["🚖","Driver"],["✈️","Airline"],["📱","An app"],["🧑‍🤝‍🧑","A local or a stranger"],["🙅","Nobody stood out"]]},
+  {id:"delight_what", stage:"s3", type:"chips", title:"What did they do that helped?",
+   showIf:a => a.delight_who && a.delight_who !== "Nobody stood out",
+   opts:[["🔔","Updated me before I had to ask"],["🛠️","Fixed a problem without me chasing"],["⬆️","Gave an upgrade or extra"],["⏰","Waited for a late arrival"],["🗺️","Shared a great local tip"],["🎂","Celebrated an occasion"],["🧳","Handled bags or logistics"],["🗣️","Spoke my language"]],
+   story:{title:"Paint the moment", hint:"Optional. What did they do, and why did it matter?", starters:STORY.joy}},
+
+  // ---- S4 travel style
+  {id:"tot", stage:"s4", type:"tot", title:"Quick-fire: this or that?", sub:"Go with your gut. Tap one side.",
+   pairs:[
+     [["⚡","Direct flight, higher fare"],["💰","Cheaper fare, longer layover"]],
+     [["🏛️","Five-star polish"],["📸","Verified real photos and spotless hygiene"]],
+     [["🤝","A human travel agent"],["📱","An app that handles everything"]],
+     [["🏨","One base for the whole trip"],["🧭","Several stays, keep moving"]],
+     [["🗓️","Every hour planned"],["🎲","Room to wander"]],
+     [["🤖","AI acts, then tells me"],["🙋","Ask me before every action"]]
+   ]},
+  {id:"layover", stage:"s4", type:"slider", title:"What's the longest layover you'd take to save money?", min:0, max:12},
+  {id:"group_friction", stage:"s4", type:"chips", title:"When you travel with others, what causes the most friction?",
+   showIf:a => Array.isArray(a.companions) && !has(a.companions,"I travelled alone"),
+   opts:[["🗳️","Deciding what to do"],["💸","Who owes what"],["📍","Splitting up and meeting again"],["📋","Who's booking what"],["🐢","Everyone moves at a different pace"],["😇","Nothing, we're in sync"]],
+   exclusive:["Nothing, we're in sync"]},
+  {id:"addons", stage:"s4", type:"chips", title:"After booking, which extras would you happily pay for?",
+   opts:[["🛋️","Lounge access"],["⬆️","Seat or cabin upgrade"],["🚘","Luxury airport transfer"],["🎂","Anniversary cake or surprise setup"],["🕯️","Candlelight dinner"],["💼","Boardroom or workspace access"],["🧖","Spa or wellness booking"],["🎟️","Skip-the-line experiences"],["📸","Private photographer"],["🛡️","Premium insurance cover"],["🙅","None, thanks"]],
+   exclusive:["None, thanks"]},
+  {id:"upsell_timing", stage:"s4", type:"single", title:"When does an offer feel helpful instead of pushy?",
+   opts:[["🛒","Right at checkout"],["📅","About a week before I fly"],["🛫","On the way, at the airport"],["🛬","Once I land"],["📍","Only when it fits where I am right then"],["🚫","Never, don't sell to me"]]},
+
+  // ---- S5 co-pilot
+  {id:"features_top3", stage:"s5", type:"rank", pick:3, title:"After you book, what should the app do for you? Pick your top 3, in order.",
+   sub:"Tap in order of importance. Tap again to undo.",
+   opts:[["🛂","Visa and document checklist with reminders"],["⚠️","Live disruption alerts with instant rebooking"],["💱","Best-rate forex and card tips"],["📶","One-tap eSIM setup"],["🛡️","Travel, medical and self-drive insurance"],["🚖","Guide to local ride apps like Grab, Uber and Bolt"],["🍽️","An AI that calls restaurants and books tables"],["👥","A group chat with an AI trip admin"],["🧾","Built-in bill splitting"],["📍","Meet-up spots when the group splits up"],["🗺️","A day plan that adapts to weather and delays"],["🛎️","24/7 human concierge on WhatsApp"],["🏷️","Lounge, upgrade and transfer deals"]]},
+  {id:"disruption_mode", stage:"s5", type:"single", title:"Your flight gets cancelled at midnight. What should the app do?",
+   opts:[["🔔","Just alert me fast"],["🧾","Show my options, I'll choose"],["🤖","Rebook within my rules, then tell me"],["☎️","Connect me to a human right away"]]},
+  {id:"ai_tasks", stage:"s5", type:"chips", title:"Which jobs would you let an AI assistant do without asking you first?",
+   opts:[["📡","Track my flights"],["🗺️","Build my itinerary"],["📞","Call and book restaurant tables"],["🗳️","Run polls in the group chat"],["📋","Divide trip tasks in the group"],["🧾","Track and split expenses"],["📍","Suggest where to meet"],["🔁","Rebook a cancelled flight"],["🛒","Buy small add-ons under ₹5,000"],["🙅","None, I want to approve everything"]],
+   exclusive:["None, I want to approve everything"]},
+  {id:"support_pref", stage:"s5", type:"single", title:"Something goes wrong abroad. How do you want help?",
+   opts:[["🤖","AI chat, instant"],["💬","Chat with a human"],["📞","A phone call"],["🔀","AI first, human when I ask"],["🟢","WhatsApp with a real person"]]},
+  {id:"data_share", stage:"s5", type:"single", title:"To get proactive help, how much would you share?",
+   sub:"Passport details, calendar, live location.",
+   opts:[["🔓","All of it, make it seamless"],["🔐","Some of it, case by case"],["🛂","Only passport details"],["🚫","None of it"]]},
+  {id:"channel", stage:"s5", type:"chips", max:2, title:"Where should trip updates reach you? Pick up to 2.",
+   opts:[["💬","WhatsApp"],["🔔","App notifications"],["✉️","Email"],["📨","SMS"],["📞","A call, for anything urgent"]]},
+  {id:"msg_freq", stage:"s5", type:"single", title:"Before the trip, how many non-urgent messages a week is fine?",
+   opts:[["🤫","Zero, only urgent stuff"],["☝️","One"],["✌️","2 to 3"],["📬","4 or more, keep me posted"]]},
+  {id:"concierge_pay", stage:"s5", type:"single", title:"Would you pay for a premium concierge that handles everything after booking?",
+   opts:[["🙅","No, it should be free"],["🪙","Up to ₹999 a trip"],["💳","₹1,000 to ₹2,999 a trip"],["💎","₹3,000 or more a trip"],["🔁","Yes, as an annual membership"]]},
+
+  // ---- S6 final call
+  {id:"followup", stage:"s6", type:"single", title:"Up for a 15-minute chat about this trip?",
+   sub:"Optional. We'd love the full story. We only ask for contact details if you say yes.",
+   opts:[["☕","Yes, happy to chat"],["🙅","Not this time"]]},
+  {id:"contact", stage:"s6", type:"contact", title:"How do we reach you?",
+   sub:"We'll use your number only for this research follow-up and message you to confirm a time before calling.",
+   showIf:a => a.followup === "Yes, happy to chat"},
+  {id:"slots", stage:"s6", type:"slots", title:"Pick two times that suit you",
+   sub:"These are preferences, not bookings. No preparation needed, and we'll ask before recording.",
+   showIf:a => a.followup === "Yes, happy to chat"}
+];
+function issueYes(a){ return a.trip_issue && !["No inconvenience at all","Can't recall"].includes(a.trip_issue); }
+
+const CHEERS = ["You're flying through this ✈️","Smooth landing 🛬","First-class answers 🥂","Turbulence-free 🌤️","Window seat energy 🪟","Upgrade unlocked ⬆️","That's a passport-worthy answer 🛂","Jet-setter pace 🚀","Fasten your seatbelt, nearly there 💺"];
+
+/* ================= state ================= */
+const LS = "tripDebrief.v1";
+let A = {}, hist = [], cur = -1, miles = 0, earned = {}, stamped = {}, answeredInStage = 0;
+const $ = (s, r = document) => r.querySelector(s);
+const main = $("#main");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function save(){ try{ localStorage.setItem(LS, JSON.stringify({A, hist, cur, miles, earned, stamped})); }catch(e){} }
+function load(){ try{ return JSON.parse(localStorage.getItem(LS) || "null"); }catch(e){ return null; } }
+function clear(){ try{ localStorage.removeItem(LS); }catch(e){} }
+
+/* ================= helpers ================= */
+function h(tag, attrs = {}, ...kids){
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)){
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null) el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  return el;
+}
+const visible = q => !q.showIf || q.showIf(A);
+const stageOf = id => STAGES.findIndex(s => s.id === id);
+function nextIdx(from){ for (let i = from + 1; i < Q.length; i++) if (visible(Q[i])) return i; return -1; }
+const KEYS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+/* ================= route ================= */
+const route = $("#route");
+function buildRoute(){
+  route.innerHTML = "";
+  route.append(h("div", {class:"track"}), h("div", {class:"done-track", id:"doneTrack"}));
+  STAGES.forEach((s, i) => {
+    route.append(h("div", {class:"stop", id:"stop" + i, style:`left:calc(34px + (100% - 68px) * ${i / (STAGES.length - 1)})`},
+      h("i", {"aria-hidden":"true"}, s.em), h("span", {}, s.name)));
+  });
+  route.append(h("div", {class:"plane", id:"plane", "aria-hidden":"true"}, h("span", {}, "✈️")));
+  if (matchMedia("(max-width:640px)").matches){
+    route.querySelectorAll(".stop").forEach((el, i) => el.style.left = `calc(22px + (100% - 44px) * ${i / (STAGES.length - 1)})`);
+  }
+}
+function updateRoute(stageIdx, frac){
+  route.classList.toggle("on", stageIdx >= 0);
+  if (stageIdx < 0) return;
+  const n = STAGES.length - 1;
+  const p = Math.min(1, (stageIdx + Math.max(0, Math.min(1, frac))) / n);
+  const pad = matchMedia("(max-width:640px)").matches ? 22 : 34;
+  $("#plane").style.left = `calc(${pad}px + (100% - ${pad * 2}px) * ${p})`;
+  $("#doneTrack").style.width = `calc((100% - ${pad * 2}px) * ${p})`;
+  STAGES.forEach((s, i) => {
+    const el = $("#stop" + i);
+    el.classList.toggle("reached", i <= stageIdx);
+    el.classList.toggle("now", i === stageIdx);
+    el.setAttribute("aria-current", i === stageIdx ? "step" : "false");
+  });
+  route.setAttribute("aria-label", `Survey progress: ${STAGES[stageIdx].name}, stage ${stageIdx + 1} of ${STAGES.length}`);
+}
+addEventListener("resize", () => { if (cur >= 0 && Q[cur]) { buildRoute(); progress(); } });
+
+function progress(){
+  const q = Q[cur]; if (!q || q.stage === "gate") return updateRoute(-1);
+  const si = stageOf(q.stage);
+  const inStage = Q.filter(x => x.stage === q.stage && visible(x));
+  const pos = inStage.indexOf(q);
+  updateRoute(si, pos / Math.max(1, inStage.length));
+}
+
+/* ================= miles / toast / confetti ================= */
+function setMiles(n, bump){
+  miles = n; $("#milesN").textContent = n.toLocaleString("en-IN");
+  const m = $("#miles"); m.classList.add("on");
+  if (bump){ m.classList.remove("bump"); void m.offsetWidth; m.classList.add("bump"); }
+}
+function award(q){
+  if (earned[q.id]) return false;
+  earned[q.id] = true;
+  const gain = 150 + Math.round(Math.random() * 10) * 25;
+  const start = miles, end = miles + gain, t0 = performance.now();
+  miles = end;
+  const tick = t => { const k = Math.min(1, (t - t0) / 700); $("#milesN").textContent = Math.round(start + (end - start) * k).toLocaleString("en-IN"); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick); setMiles(start, true); miles = end;
+  return true;
+}
+let toastT;
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2200);
+}
+const CONF = ["✈️","🌴","🗺️","🧳","🌍","🏝️","🎒","📸","🍹","🗼","⛰️","🛳️","🎟️","☀️","🥂","🧭"];
+function confetti(n = 40, fromY = .45){
+  if (reduced) return;
+  const box = $("#conf"), W = innerWidth, H = innerHeight;
+  for (let i = 0; i < n; i++){
+    const s = h("span", {}, CONF[i % CONF.length]);
+    s.style.left = W / 2 + "px"; s.style.top = H * fromY + "px";
+    s.style.fontSize = (18 + Math.random() * 22) + "px";
+    box.append(s);
+    const ang = Math.random() * Math.PI * 2, dist = 140 + Math.random() * Math.min(W, 700) * .55;
+    const dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist * .7 - 120;
+    s.animate([
+      {transform:"translate(-50%,-50%) scale(.3) rotate(0deg)", opacity:1},
+      {transform:`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1) rotate(${(Math.random() - .5) * 260}deg)`, opacity:1, offset:.45},
+      {transform:`translate(calc(-50% + ${dx * 1.15}px), calc(-50% + ${dy + H * .55}px)) scale(.9) rotate(${(Math.random() - .5) * 520}deg)`, opacity:0}
+    ], {duration:1700 + Math.random() * 900, easing:"cubic-bezier(.2,.7,.4,1)", fill:"forwards"}).onfinish = () => s.remove();
+  }
+}
+
+/* ================= screen shell ================= */
+function swap(el, dir = 1){
+  const old = main.firstElementChild;
+  let entered = false;
+  const enter = () => {
+    if (entered) return; entered = true;
+    main.innerHTML = ""; main.append(el);
+    if (!reduced) el.animate([{opacity:0, transform:`translateY(${24 * dir}px) rotate(${dir * .6}deg)`}, {opacity:1, transform:"none"}], {duration:420, easing:"cubic-bezier(.2,.8,.2,1)"});
+    window.scrollTo({top:0, behavior: reduced ? "auto" : "smooth"});
+  };
+  if (old && !reduced){
+    old.animate([{opacity:1, transform:"none"}, {opacity:0, transform:`translateY(${-18 * dir}px)`}], {duration:180, easing:"ease-in", fill:"forwards"}).onfinish = enter;
+    setTimeout(enter, 260); // animations can stall in background tabs; never leave the old screen stuck
+  } else enter();
+}
+
+function stubFor(q){
+  if (q.stage === "gate") return h("div", {class:"stub"}, h("span", {class:"st"}, "🛫 Before we board"), h("span", {}, "Pre-check"));
+  const s = STAGES[stageOf(q.stage)];
+  const inStage = Q.filter(x => x.stage === q.stage && visible(x));
+  return h("div", {class:"stub"},
+    h("span", {class:"st"}, h("span", {"aria-hidden":"true"}, s.em), s.name),
+    h("span", {}, `${inStage.indexOf(q) + 1} of ${inStage.length}`));
+}
+
+/* ================= question rendering ================= */
+let ctx = null; // {q, valid(), commit()}
+
+function renderQ(i, dir){
+  cur = i; const q = Q[i];
+  const body = h("div", {class:"body"});
+  const title = h("h2", {class:"q", id:"qt"}, q.title);
+  body.append(title);
+  if (q.sub) body.append(h("p", {class:"sub"}, q.sub));
+  const err = h("div", {class:"err", role:"alert"});
+  const R = RENDER[q.type](q, body);
+  ctx = {q, ...R};
+
+  const goBtn = h("button", {class:"go", id:"go", onclick:() => next()}, nextIdx(i) === -1 ? "Submit my debrief" : "Continue");
+  const canSkip = q.optional;
+  const nav = h("div", {class:"nav"},
+    h("button", {class:"back", onclick:back, "aria-label":"Go back"}, "← Back"),
+    h("div", {class:"right"},
+      canSkip ? h("button", {class:"skip", onclick:() => { delete A[q.id]; next(true); }}, "Skip") : null,
+      h("span", {class:"hint"}, "press ", h("kbd", {}, "Enter ↵")),
+      goBtn));
+  body.append(err, nav);
+  ctx.go = goBtn; ctx.err = err;
+  const card = h("section", {class:"card", "aria-labelledby":"qt"}, stubFor(q), h("div", {class:"perf"}), body);
+  swap(card, dir);
+  refresh(); progress(); save();
+  setTimeout(() => { const f = card.querySelector("[data-autofocus]"); if (f && !matchMedia("(pointer:coarse)").matches) f.focus(); }, 450);
+}
+function refresh(){
+  if (!ctx || !ctx.go) return;
+  const g = ctx.go;
+  g.disabled = !ctx.valid();
+  g.textContent = nextIdx(cur) === -1 ? "Submit my debrief" : "Continue";
+  if (!g.disabled) ctx.err.textContent = "";
+}
+
+/* option tile */
+function tile(o, idx, role, pressed, onclick){
+  const [em, lb] = o;
+  return h("button", {class:"opt", type:"button", role, [role === "radio" ? "aria-checked" : "aria-pressed"]: String(!!pressed), onclick, "data-v":lb},
+    em ? h("span", {class:"em", "aria-hidden":"true"}, em) : null,
+    h("span", {class:"lb"}, lb),
+    idx < 26 ? h("span", {class:"k", "aria-hidden":"true"}, KEYS[idx]) : null);
+}
+function otherBox(q, body){
+  if (!q.other) return null;
+  const inp = h("input", {class:"field", type:"text", placeholder:q.other.ph, maxlength:"160", "aria-label":q.other.ph});
+  inp.value = A[q.id + "_other"] || "";
+  inp.addEventListener("input", () => { A[q.id + "_other"] = inp.value; refresh(); });
+  const wrap = h("div", {class:"other"}, inp);
+  body.append(wrap);
+  return {wrap, inp};
+}
+function storyBox(q, body){
+  if (!q.story) return;
+  const key = q.id + "_story";
+  const ta = h("textarea", {class:"field", maxlength:"1200", placeholder:"Type here, or tap a starter above…", "aria-label":"Your story (optional)"});
+  ta.value = A[key] || "";
+  ta.addEventListener("input", () => A[key] = ta.value);
+  const st = h("div", {class:"starters"}, q.story.starters.map(s => h("button", {class:"starter", type:"button", onclick:() => {
+    ta.value = (ta.value ? ta.value.trimEnd() + " " : "") + s.replace(/…$/, " ");
+    A[key] = ta.value; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  }}, s)));
+  body.append(h("div", {class:"story"}, h("h3", {}, "✍️ " + q.story.title), h("p", {}, q.story.hint), st, ta));
+}
+
+const RENDER = {
+  single(q, body){
+    const opts = q.dyn ? q.dyn(A) : q.opts;
+    const grid = h("div", {class:"opts", role:"radiogroup", "aria-labelledby":"qt"});
+    opts.forEach((o, idx) => grid.append(tile(o, idx, "radio", A[q.id] === o[1], e => pick(o[1], e.currentTarget))));
+    body.append(grid);
+    const ob = otherBox(q, body);
+    const syncOther = () => { if (ob){ const on = A[q.id] === q.other.when; ob.wrap.classList.toggle("on", on); return on; } return false; };
+    syncOther();
+    function pick(v, el){
+      A[q.id] = v;
+      grid.querySelectorAll(".opt").forEach(b => b.setAttribute("aria-checked", String(b.dataset.v === v)));
+      el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+      refresh();
+      if (syncOther()){ ob.inp.focus(); return; }
+      if (nextIdx(cur) === -1) return; // never auto-submit; last screen waits for the button
+      setTimeout(() => { if (Q[cur] === q && A[q.id] === v) next(); }, 420);
+    }
+    grid.querySelector(".opt").setAttribute("data-autofocus", "");
+    return {
+      valid: () => !!A[q.id] && opts.some(o => o[1] === A[q.id]) && (!(ob && A[q.id] === q.other.when) || (A[q.id + "_other"] || "").trim().length > 0),
+      key: k => { const o = opts[KEYS.indexOf(k)]; if (o) pick(o[1], grid.children[KEYS.indexOf(k)]); }
+    };
+  },
+
+  multi(q, body, chipStyle){
+    const box = h("div", {class: chipStyle ? "chips" : "opts", role:"group", "aria-labelledby":"qt"});
+    if (!Array.isArray(A[q.id])) A[q.id] = [];
+    const ex = q.exclusive || [];
+    q.opts.forEach((o, idx) => {
+      const b = chipStyle
+        ? h("button", {class:"chip", type:"button", "aria-pressed":String(has(A[q.id], o[1])), "data-v":o[1], onclick:() => toggle(o[1], b)},
+            o[0] ? h("span", {class:"em", "aria-hidden":"true"}, o[0]) : null, o[1])
+        : tile(o, idx, "checkbox", has(A[q.id], o[1]), () => toggle(o[1], b));
+      if (!chipStyle) b.removeAttribute("role"), b.setAttribute("aria-pressed", String(has(A[q.id], o[1])));
+      box.append(b);
+    });
+    body.append(box);
+    const ob = otherBox(q, body);
+    const counter = q.max ? h("p", {class:"sub", "aria-live":"polite"}) : null;
+    if (counter) body.append(counter);
+    function sync(){
+      box.querySelectorAll("[data-v]").forEach(b => {
+        const on = has(A[q.id], b.dataset.v);
+        b.setAttribute("aria-pressed", String(on));
+        b.classList.toggle("dim", !!q.max && !on && A[q.id].length >= q.max);
+      });
+      if (ob) ob.wrap.classList.toggle("on", has(A[q.id], q.other.when));
+      if (counter) counter.textContent = `${A[q.id].length} of ${q.max} picked`;
+      refresh();
+    }
+    function toggle(v, el){
+      let arr = A[q.id];
+      if (has(arr, v)) arr = arr.filter(x => x !== v);
+      else {
+        if (ex.includes(v)) arr = [v];
+        else { arr = arr.filter(x => !ex.includes(x)); if (q.max && arr.length >= q.max) { toast(`Pick up to ${q.max} 🙌`); return; } arr = arr.concat(v); }
+      }
+      A[q.id] = arr;
+      el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+      sync();
+      if (ob && v === q.other.when && has(arr, v)) ob.inp.focus();
+    }
+    sync();
+    box.firstElementChild.setAttribute("data-autofocus", "");
+    return {
+      valid: () => A[q.id].length > 0 && (!(ob && has(A[q.id], q.other.when)) || (A[q.id + "_other"] || "").trim().length > 0),
+      key: chipStyle ? null : k => { const idx = KEYS.indexOf(k); const o = q.opts[idx]; if (o) toggle(o[1], box.children[idx]); }
+    };
+  },
+  chips(q, body){ const r = RENDER.multi(q, body, true); storyBox(q, body); return r; },
+
+  month(q, body){
+    const now = new Date(), months = [];
+    for (let k = 0; k < 13; k++){ const d = new Date(now.getFullYear(), now.getMonth() - k, 1); months.push(d); }
+    const box = h("div", {class:"chips", role:"radiogroup", "aria-labelledby":"qt"});
+    months.forEach(d => {
+      const v = d.toLocaleString("en-GB", {month:"long", year:"numeric"});
+      const b = h("button", {class:"chip", type:"button", role:"radio", "aria-checked":String(A[q.id] === v), "aria-pressed":String(A[q.id] === v), "data-v":v, onclick:() => {
+        A[q.id] = v;
+        box.querySelectorAll(".chip").forEach(c => { const on = c.dataset.v === v; c.setAttribute("aria-pressed", String(on)); c.setAttribute("aria-checked", String(on)); });
+        b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+        refresh(); setTimeout(() => { if (Q[cur] === q && A[q.id] === v) next(); }, 420);
+      }}, h("span", {class:"em", "aria-hidden":"true"}, "🗓️"), d.toLocaleString("en-GB", {month:"short"}) + " " + d.getFullYear());
+      box.append(b);
+    });
+    body.append(box);
+    box.firstElementChild.setAttribute("data-autofocus", "");
+    return {valid: () => !!A[q.id]};
+  },
+
+  stepper(q, body){
+    if (A[q.id] == null) A[q.id] = q.def;
+    const out = h("output", {"aria-live":"polite"}, String(A[q.id]));
+    const crowd = h("div", {class:"crowd", "aria-hidden":"true"});
+    const people = ["🧑","👩","👨","🧔","👱‍♀️","🧑‍🦱","👩‍🦰","🧓","👦","👧"];
+    const draw = () => {
+      out.textContent = A[q.id] + (A[q.id] >= q.max ? "+" : "");
+      crowd.innerHTML = "";
+      const n = Math.min(A[q.id], 24);
+      for (let k = 0; k < n; k++) crowd.append(h("span", {}, q.icon || people[k % people.length]));
+      if (A[q.id] > 24) crowd.append(h("span", {}, " …"));
+      if (q.icon && A[q.id] === 0) crowd.append(h("span", {}, "🙌 None needed"));
+      refresh();
+    };
+    const set = v => { A[q.id] = Math.max(q.min, Math.min(q.max, v)); draw(); };
+    const minus = h("button", {type:"button", "aria-label":"Decrease", onclick:() => set(A[q.id] - 1)}, "−");
+    const plus  = h("button", {type:"button", "aria-label":"Increase", onclick:() => set(A[q.id] + 1), "data-autofocus":""}, "+");
+    body.append(h("div", {class:"stepper"}, minus, out, plus), crowd);
+    draw();
+    return {valid: () => A[q.id] != null, key: k => { if (k === "ARROWUP" || k === "ARROWRIGHT" || k === "+") set(A[q.id] + 1); if (k === "ARROWDOWN" || k === "ARROWLEFT" || k === "-") set(A[q.id] - 1); }};
+  },
+
+  scale(q, body){
+    const box = h("div", {class:"scale", role:"radiogroup", "aria-labelledby":"qt"});
+    q.opts.forEach((o, idx) => {
+      const v = `${idx + 1} - ${o[1]}`;
+      box.append(h("button", {class:"sc", type:"button", role:"radio", "aria-checked":String(A[q.id] === v), "data-v":v, onclick:e => {
+        A[q.id] = v;
+        box.querySelectorAll(".sc").forEach(b => b.setAttribute("aria-checked", String(b.dataset.v === v)));
+        refresh();
+      }}, h("span", {class:"em", "aria-hidden":"true"}, o[0]), o[1]));
+    });
+    body.append(box);
+    box.firstElementChild.setAttribute("data-autofocus", "");
+    storyBox(q, body);
+    return {valid: () => !!A[q.id], key: k => { const n = parseInt(k, 10); if (n >= 1 && n <= 5) box.children[n - 1].click(); }};
+  },
+
+  slider(q, body){
+    if (A[q.id] == null) A[q.id] = 3;
+    const label = v => v === 0 ? ["⚡","Direct flights only"] : v <= 2 ? ["☕","A quick connection"] : v <= 5 ? ["🛋️","Some lounge time"] : v <= 8 ? ["🏙️","Enough for a layover city tour"] : ["🌆","Basically a bonus mini-trip"];
+    const big = h("span", {class:"big"}), tag = h("span", {class:"tag"});
+    const r = h("input", {type:"range", min:q.min, max:q.max, step:"1", value:A[q.id], "aria-label":"Layover hours", "data-autofocus":""});
+    const draw = () => { const v = +r.value; A[q.id] = v; big.textContent = v === 0 ? "0h" : v + (v >= q.max ? "h+" : "h"); const [e, t] = label(v); tag.textContent = e + " " + t; r.setAttribute("aria-valuetext", `${v} hours, ${t}`); refresh(); };
+    r.addEventListener("input", draw);
+    body.append(h("div", {class:"slider"}, h("div", {class:"read"}, big, tag), r, h("div", {class:"ticks", "aria-hidden":"true"}, h("span", {}, "Direct"), h("span", {}, "6h"), h("span", {}, "12h+"))));
+    draw();
+    return {valid: () => A[q.id] != null};
+  },
+
+  tot(q, body){
+    if (!Array.isArray(A.tot)) A.tot = [];
+    let k = Math.min(A.tot.filter(Boolean).length, q.pairs.length - 1);
+    const dots = h("div", {class:"tot-count", "aria-label":"Pairs"});
+    const stage = h("div", {class:"tot"}, dots);
+    const pairBox = h("div", {class:"pair"});
+    stage.append(pairBox);
+    body.append(stage);
+    function draw(dir = 1){
+      dots.innerHTML = "";
+      q.pairs.forEach((_, j) => dots.append(h("button", {type:"button", class:(A.tot[j] ? "done " : "") + (j === k ? "cur" : ""), "aria-label":`Pair ${j + 1}`, onclick:() => { k = j; draw(); }})));
+      const [a, b] = q.pairs[k];
+      pairBox.innerHTML = "";
+      const mk = (o, cls) => h("button", {class:"side " + cls, type:"button", "aria-pressed":String(A.tot[k] === o[1]), onclick:e => choose(o[1], e.currentTarget, cls)},
+        h("span", {class:"em", "aria-hidden":"true"}, o[0]), h("span", {}, o[1]));
+      pairBox.append(mk(a, "a"), h("div", {class:"vs", "aria-hidden":"true"}, "or"), mk(b, "b"));
+      if (!reduced) pairBox.animate([{opacity:0, transform:`translateX(${30 * dir}px)`}, {opacity:1, transform:"none"}], {duration:300, easing:"cubic-bezier(.2,.8,.2,1)"});
+      refresh();
+    }
+    function choose(v, el, side){
+      A.tot[k] = v; el.setAttribute("aria-pressed", "true");
+      if (!reduced) el.animate([{transform:"scale(1)"}, {transform:`scale(1.05) rotate(${side === "a" ? -2 : 2}deg)`}, {transform:"scale(1)"}], {duration:260});
+      setTimeout(() => {
+        const nextOpen = q.pairs.findIndex((_, j) => !A.tot[j]);
+        if (nextOpen === -1){ refresh(); if (Q[cur] === q) next(); }
+        else { k = nextOpen; draw(); }
+      }, 320);
+    }
+    draw();
+    return {valid: () => q.pairs.every((_, j) => A.tot[j]), key: c => { if (c === "A" || c === "ARROWLEFT") pairBox.children[0].click(); if (c === "B" || c === "ARROWRIGHT") pairBox.children[2].click(); }};
+  },
+
+  rank(q, body){
+    if (!Array.isArray(A[q.id])) A[q.id] = [];
+    const box = h("div", {class:"opts", role:"group", "aria-labelledby":"qt"});
+    q.opts.forEach((o, idx) => {
+      const b = h("button", {class:"opt", type:"button", "data-v":o[1], onclick:() => toggle(o[1], b)},
+        h("span", {class:"em", "aria-hidden":"true"}, o[0]), h("span", {class:"lb"}, o[1]), h("span", {class:"rk-slot"}));
+      box.append(b);
+    });
+    body.append(box);
+    const counter = h("p", {class:"sub", "aria-live":"polite"}); body.insertBefore(counter, box);
+    function sync(){
+      box.querySelectorAll(".opt").forEach(b => {
+        const pos = A[q.id].indexOf(b.dataset.v);
+        b.setAttribute("aria-pressed", String(pos > -1));
+        b.classList.toggle("dim", pos === -1 && A[q.id].length >= q.pick);
+        const slot = b.querySelector(".rk-slot"); slot.innerHTML = "";
+        if (pos > -1) slot.append(h("span", {class:"rk", "aria-label":`Rank ${pos + 1}`}, String(pos + 1)));
+      });
+      counter.textContent = A[q.id].length < q.pick ? `${A[q.id].length} of ${q.pick} picked` : "Top 3 locked in 🔒";
+      refresh();
+    }
+    function toggle(v, el){
+      if (has(A[q.id], v)) A[q.id] = A[q.id].filter(x => x !== v);
+      else if (A[q.id].length < q.pick) A[q.id] = A[q.id].concat(v);
+      else { toast("Only 3. Tap one to swap it out 🔁"); return; }
+      el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+      sync();
+    }
+    sync();
+    box.firstElementChild.setAttribute("data-autofocus", "");
+    return {valid: () => A[q.id].length === q.pick};
+  },
+
+  contact(q, body){
+    if (!A.contact_phone) A.contact_phone = "+91 ";
+    if (!A.call_type) A.call_type = "";
+    const name = h("input", {class:"field", id:"cn", type:"text", autocomplete:"given-name", maxlength:"60", placeholder:"e.g. Aanya", "data-autofocus":""});
+    name.value = A.contact_name || "";
+    name.addEventListener("input", () => A.contact_name = name.value);
+    const phone = h("input", {class:"field", id:"cp", type:"tel", autocomplete:"tel", inputmode:"tel", maxlength:"22", placeholder:"+91 98765 43210"});
+    phone.value = A.contact_phone;
+    phone.addEventListener("input", () => { A.contact_phone = phone.value; refresh(); });
+    const seg = h("div", {class:"seg", role:"radiogroup", "aria-label":"How would you prefer to speak?"});
+    [["📞","Phone call"],["💬","WhatsApp call"]].forEach(([e, l]) => seg.append(h("button", {type:"button", role:"radio", "aria-pressed":String(A.call_type === l), "aria-checked":String(A.call_type === l), "data-v":l, onclick:() => {
+      A.call_type = l; seg.querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.v === l)); b.setAttribute("aria-checked", String(b.dataset.v === l)); }); refresh();
+    }}, h("span", {"aria-hidden":"true"}, e), l)));
+    body.append(
+      h("label", {class:"fl", for:"cn"}, "What should we call you? ", h("small", {}, "(optional)")), name,
+      h("label", {class:"fl", for:"cp"}, "Phone or WhatsApp number, with country code"), phone,
+      h("label", {class:"fl"}, "How would you prefer to speak?"), seg);
+    return {valid: () => okPhone(A.contact_phone) && !!A.call_type,
+            why: () => !okPhone(A.contact_phone) ? "Add a number with its country code, like +91 98765 43210." : !A.call_type ? "Choose phone call or WhatsApp call." : ""};
+  },
+
+  slots(q, body){
+    A.slot1 = A.slot1 || ""; A.slot2 = A.slot2 || "";
+    const days = []; const t = new Date();
+    for (let k = 1; k <= 14; k++){ const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + k); days.push(d); }
+    const TIMES = ["10:00 AM","12:30 PM","3:00 PM","5:30 PM","7:00 PM","8:30 PM","10:00 PM"];
+    const sel = {1:{d:null, t:null}, 2:{d:null, t:null}};
+    const parse = (n) => { const v = A["slot" + n]; if (!v) return; const [ds, ts] = v.split(", ").length === 3 ? [v.split(", ").slice(0, 2).join(", "), v.split(", ")[2]] : [null, null]; sel[n] = {d:ds, t:ts}; };
+    parse(1); parse(2);
+    const fmt = d => d.toLocaleDateString("en-GB", {weekday:"short", day:"numeric", month:"short", year:"numeric"}).replace(/^(\w+) /, "$1, ");
+    function slotEl(n){
+      const summary = h("small", {});
+      const dayBox = h("div", {class:"days", role:"radiogroup", "aria-label":`Choice ${n}: date`});
+      days.forEach(d => {
+        const v = fmt(d);
+        dayBox.append(h("button", {class:"day", type:"button", role:"radio", "data-v":v, "aria-pressed":String(sel[n].d === v), "aria-checked":String(sel[n].d === v), "aria-label":v, onclick:() => { sel[n].d = v; sync(); }},
+          h("small", {}, d.toLocaleDateString("en-GB", {weekday:"short"})), h("b", {}, d.getDate()), h("small", {}, d.toLocaleDateString("en-GB", {month:"short"}))));
+      });
+      const timeBox = h("div", {class:"times", role:"radiogroup", "aria-label":`Choice ${n}: time`});
+      TIMES.forEach(tm => timeBox.append(h("button", {class:"chip", type:"button", role:"radio", "data-v":tm, "aria-pressed":String(sel[n].t === tm), "aria-checked":String(sel[n].t === tm), onclick:() => { sel[n].t = tm; sync(); }}, tm)));
+      function sync(){
+        dayBox.querySelectorAll(".day").forEach(b => { const on = b.dataset.v === sel[n].d; b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-checked", String(on)); });
+        timeBox.querySelectorAll(".chip").forEach(b => { const on = b.dataset.v === sel[n].t; b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-checked", String(on)); });
+        A["slot" + n] = sel[n].d && sel[n].t ? `${sel[n].d}, ${sel[n].t}` : "";
+        summary.textContent = A["slot" + n] ? "✅ " + A["slot" + n] : "Pick a day and a time";
+        refresh();
+      }
+      sync();
+      return h("div", {class:"slot"}, h("h3", {}, n === 1 ? "🥇 First choice" : "🥈 Second choice", summary), dayBox, timeBox);
+    }
+    body.append(slotEl(1), slotEl(2));
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    const off = (() => { const m = -new Date().getTimezoneOffset(); const s = m >= 0 ? "+" : "-"; const a = Math.abs(m); return `UTC${s}${Math.floor(a / 60)}${a % 60 ? ":" + String(a % 60).padStart(2, "0") : ""}`; })();
+    const ZONES = ["IST, UTC+5:30 (India)","GST, UTC+4 (Dubai)","SGT, UTC+8 (Singapore)","GMT/BST (London)","CET/CEST (Central Europe)","ET (New York)","PT (San Francisco)","AEST/AEDT (Sydney)"];
+    const local = `${tz} (${off})`;
+    const options = (tz === "Asia/Kolkata" || tz === "Asia/Calcutta") ? ZONES : [local, ...ZONES];
+    if (!A.timezone) A.timezone = options[0];
+    const s = h("select", {class:"field", id:"tz"}, options.map(z => h("option", {value:z}, z)));
+    s.value = A.timezone; s.addEventListener("change", () => A.timezone = s.value);
+    body.append(h("label", {class:"fl", for:"tz"}, "Time zone for both times ", h("small", {}, "(we guessed it for you)")), s);
+    return {valid: () => !!A.slot1 && !!A.slot2 && A.slot1 !== A.slot2,
+            why: () => A.slot1 && A.slot1 === A.slot2 ? "Pick two different times so we have a backup." : ""};
+  }
+};
+function okPhone(v){ v = (v || "").trim(); return /^\+\d[\d\s-]{6,}$/.test(v) && v.replace(/\D/g, "").length >= 8; }
+
+/* ================= navigation ================= */
+function next(skipped){
+  if (!ctx) return;
+  const q = ctx.q;
+  if (!skipped && !ctx.valid()){
+    const why = ctx.why && ctx.why();
+    if (ctx.err) ctx.err.textContent = why || "Pick an answer to continue.";
+    return;
+  }
+  // clean answers that no longer apply when going forward
+  if (!skipped) {
+    const fresh = award(q);
+    if (fresh && q.stage !== "gate"){
+      answeredInStage++;
+      if (answeredInStage % 3 === 0) toast(CHEERS[Math.floor(Math.random() * CHEERS.length)]);
+    }
+  }
+  if (q.id === "gate_trip" && A.gate_trip === "No") return exitScreen();
+  const ni = nextIdx(cur);
+  hist.push(cur);
+  if (ni === -1) return finish();
+  const fromStage = q.stage, toStage = Q[ni].stage;
+  if (fromStage !== toStage && fromStage !== "gate" && !stamped[fromStage]){
+    stamped[fromStage] = true; answeredInStage = 0; save();
+    return stampScreen(fromStage, () => renderQ(ni, 1));
+  }
+  if (fromStage !== toStage) answeredInStage = 0;
+  renderQ(ni, 1);
+}
+function back(){
+  if (!hist.length) return welcome();
+  const p = hist.pop();
+  renderQ(p, -1);
+}
+
+/* ================= special screens ================= */
+function welcome(){
+  cur = -1; ctx = null; updateRoute(-1);
+  const saved = load();
+  const resume = saved && saved.cur >= 0 && saved.A && Object.keys(saved.A).length > 1;
+  const body = h("div", {class:"body"},
+    h("div", {class:"ticket-row", "aria-hidden":"true"},
+      h("div", {class:"port"}, h("small", {}, "From"), h("b", {}, "BOOK")),
+      h("div", {class:"mid"}, "✈️"),
+      h("div", {class:"port r"}, h("small", {}, "To"), h("b", {}, "HOME"))),
+    h("h1", {}, "Tell us about your last trip abroad 🌍"),
+    h("p", {class:"lede"}, "We're Karan and Sharan, students researching what happens after you book an international trip: holidays, work travel, offsites, conferences. Answer about your most recent trip in the last 12 months. Trips with no problems are just as useful."),
+    h("div", {class:"facts"},
+      h("div", {}, h("b", {}, "~6 min"), "mostly taps"),
+      h("div", {}, h("b", {}, "5 stamps"), "to collect"),
+      h("div", {}, h("b", {}, "Private"), "contact only if you opt in")),
+    h("div", {class:"nav"},
+      resume ? h("button", {class:"back", onclick:() => { clear(); A = {}; hist = []; earned = {}; stamped = {}; setMiles(0); start(); }}, "Start over") : h("span"),
+      h("button", {class:"go", "data-autofocus":"", onclick: resume ? () => { A = saved.A; hist = saved.hist || []; earned = saved.earned || {}; stamped = saved.stamped || {}; setMiles(saved.miles || 0); renderQ(saved.cur, 1); } : start}, resume ? "Pick up where you left off ✈️" : "Board now ✈️")),
+    h("div", {class:"barcode", "aria-hidden":"true"}));
+  const card = h("section", {class:"card welcome", "aria-label":"Welcome"}, h("div", {class:"stub"}, h("span", {class:"st"}, "🎫 Boarding pass"), h("span", {}, "Gate opens now")), h("div", {class:"perf"}), body);
+  swap(card, 1);
+  setTimeout(() => { const b = card.querySelector("[data-autofocus]"); if (b && !matchMedia("(pointer:coarse)").matches) b.focus(); }, 450);
+}
+function start(){ hist = []; renderQ(0, 1); }
+
+function exitScreen(){
+  ctx = null;
+  const body = h("div", {class:"body"},
+    h("h2", {class:"q"}, "No trip abroad this year? No worries 🏠"),
+    h("p", {class:"sub"}, "This survey is about a recent international trip, so we'll stop here. Thanks for stopping by, and here's to your next passport stamp."),
+    h("div", {class:"nav"}, h("button", {class:"back", onclick:() => renderQ(0, -1)}, "← I did travel, go back"), h("span")));
+  swap(h("section", {class:"card"}, h("div", {class:"stub"}, h("span", {class:"st"}, "🛬 Flight closed"), h("span")), h("div", {class:"perf"}), body), 1);
+}
+
+function stampScreen(stageId, then){
+  const si = stageOf(stageId), s = STAGES[si];
+  updateRoute(si, 1);
+  const total = STAGES.length - 1;
+  const got = Object.keys(stamped).filter(k => stamped[k]).length;
+  const date = new Date().toLocaleDateString("en-GB", {day:"2-digit", month:"short", year:"numeric"});
+  const stamp = h("div", {class:"stamp", style:`color:${s.color}`}, h("div", {class:"stamp-in"}, h("span", {class:"se"}, s.em), h("span", {class:"sn"}, s.stamp), h("span", {class:"sd"}, date)));
+  const mini = h("div", {class:"mini-stamps", "aria-hidden":"true"}, STAGES.slice(0, total).map((x, j) => h("span", {class: stamped[x.id] ? "got" : ""}, stamped[x.id] ? x.em : "")));
+  const nextStage = STAGES[si + 1];
+  const btn = h("button", {class:"go", onclick:close}, `On to ${nextStage.name} ${nextStage.em}`);
+  const ov = h("div", {class:"overlay", role:"dialog", "aria-modal":"true", "aria-labelledby":"stH"},
+    h("div", {class:"passport"},
+      h("div", {class:"pp-head"}, h("span", {}, "🛂 Passport"), h("span", {}, `Stamp ${got} of ${total}`)),
+      h("div", {class:"stamp-area"}, stamp),
+      mini,
+      h("h2", {id:"stH"}, `${s.name} done!`),
+      h("p", {}, s.cheer + ` +${(500).toLocaleString("en-IN")} bonus miles.`),
+      btn));
+  document.body.append(ov);
+  if (!reduced){
+    ov.animate([{opacity:0}, {opacity:1}], {duration:250});
+    stamp.animate([
+      {transform:"scale(3.2) rotate(-40deg)", opacity:0},
+      {transform:"scale(.92) rotate(-10deg)", opacity:1, offset:.55},
+      {transform:"scale(1.04) rotate(-13deg)", offset:.75},
+      {transform:"scale(1) rotate(-12deg)", opacity:1}
+    ], {duration:650, delay:200, easing:"cubic-bezier(.3,.1,.3,1)", fill:"backwards"});
+    setTimeout(() => { ov.querySelector(".passport").animate([{transform:"translate(0,0)"}, {transform:"translate(3px,4px)"}, {transform:"translate(-2px,-1px)"}, {transform:"none"}], {duration:220}); confetti(36, .42); }, 560);
+  }
+  setTimeout(() => setMiles(miles + 500, true), 600);
+  setTimeout(() => btn.focus(), 700);
+  function close(){
+    removeEventListener("keydown", onKey, true);
+    const fin = () => { ov.remove(); then(); };
+    if (reduced) fin(); else ov.animate([{opacity:1}, {opacity:0}], {duration:200, fill:"forwards"}).onfinish = fin;
+  }
+  function onKey(e){ if (e.key === "Enter" || e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); close(); } }
+  setTimeout(() => addEventListener("keydown", onKey, true), 400);
+}
+
+/* ================= persona + submit ================= */
+function persona(){
+  const c = A.companions || [], p = A.purpose || "";
+  if (p.startsWith("Company offsite")) return ["🎤","The Offsite Orchestrator","Herding colleagues across borders like a pro."];
+  if (p.startsWith("Work")) return ["💼","The Business Jetsetter","Time is the real currency. Lounges are your second office."];
+  if (has(c, "Children") || has(c, "Parents or other relatives")) return ["👨‍👩‍👧","The Family Navigator","Keeping everyone fed, safe and on schedule. Hero status."];
+  if (has(c, "Friends") || has(c, "Colleagues")) return ["🍻","The Squad Captain","Nightlife, adventure, and somehow always the one holding the bill."];
+  if (has(c, "Partner or spouse")) return ["💑","The Romantic Escapist","Sunsets, staycations and the table with the best view."];
+  if (has(c, "I travelled alone")) return ["🎒","The Solo Explorer","Real photos, safe streets, and a layover city to explore."];
+  return ["🧭","The Globe Trotter","Wherever the boarding pass says, you're in."];
+}
+const isLocal = location.protocol === "file:" || ["localhost","127.0.0.1",""].includes(location.hostname);
+
+function flatten(){
+  const out = {};
+  for (const [k, v] of Object.entries(A)){
+    if (k === "tot" || k === "contact" || k === "slots") continue;
+    if (v == null || v === "") continue;
+    out[k] = Array.isArray(v) ? v.join(", ") : String(v);
+  }
+  if (Array.isArray(A.tot)) A.tot.forEach((v, j) => { if (v) out["tot_" + (j + 1)] = v; });
+  if (A.followup !== "Yes, happy to chat") ["contact_name","contact_phone","call_type","slot1","slot2","timezone"].forEach(k => delete out[k]);
+  // drop answers for questions that ended up hidden
+  Q.forEach(q => { if (!visible(q)) { delete out[q.id]; delete out[q.id + "_other"]; delete out[q.id + "_story"]; } });
+  // a story that is only an untouched starter carries no information
+  Q.forEach(q => { if (!q.story) return; const k = q.id + "_story"; const t = (out[k] || "").trim();
+    if (!t || q.story.starters.some(s => s.replace(/…$/, "").trim() === t)) delete out[k]; });
+  Q.forEach(q => { if (q.other &&!(A[q.id] === q.other.when || has(A[q.id], q.other.when))) delete out[q.id + "_other"]; });
+  out.persona = persona()[1];
+  out.miles = String(miles);
+  out.submitted_at = new Date().toISOString();
+  out.answers_json = JSON.stringify(out);
+  return out;
+}
+async function finish(){
+  ctx = null;
+  updateRoute(STAGES.length - 1, 1);
+  const status = h("div", {class:"sending"}, h("div", {class:"spin"}), "Sending your debrief…");
+  const tmp = h("section", {class:"card"}, h("div", {class:"body"}, h("h2", {class:"q"}, "Landing now 🛬"), status));
+  swap(tmp, 1);
+  const data = flatten();
+  const declared = new Set([...document.forms["trip-debrief"].elements].map(e => e.name));
+  const missing = Object.keys(data).filter(k => !declared.has(k));
+  if (missing.length) console.warn("Fields not declared in hidden Netlify form:", missing);
+  let ok = true;
+  if (isLocal){
+    console.info("Local preview: not sending. Payload:", data);
+    await new Promise(r => setTimeout(r, 900));
+  } else {
+    try{
+      const res = await fetch("/", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"},
+        body: new URLSearchParams({"form-name":"trip-debrief", ...data}).toString()});
+      ok = res.ok;
+    }catch(e){ ok = false; }
+  }
+  if (!ok){
+    status.replaceChildren(h("span", {}, "⚠️ We couldn't send it. Check your connection, then "), h("button", {class:"go", onclick:finish}, "Try again"));
+    return;
+  }
+  clear();
+  passScreen();
+}
+function passScreen(){
+  const [em, title, line] = persona();
+  const flags = (A.dest || []).map(d => { const o = Q.find(q => q.id === "dest").opts.find(x => x[1] === d); return o ? o[0] : ""; }).join(" ") || "🌍";
+  const destText = (A.dest || []).filter(d => d !== "Somewhere else").concat(A.dest_other ? [A.dest_other] : []).join(", ") || "Somewhere wonderful";
+  const name = (A.contact_name || "").trim() || "Fellow traveller";
+  const total = STAGES.length - 1;
+  const body = h("div", {class:"body"},
+    h("h1", {}, "You've landed. Thanks! 🎉"),
+    h("p", {class:"sub"}, A.followup === "Yes, happy to chat"
+      ? "Your debrief is in. We'll message you on " + (A.call_type === "WhatsApp call" ? "WhatsApp" : "your phone") + " to confirm a time for our chat."
+      : "Your debrief is in. Every answer goes straight into our case study."),
+    h("div", {class:"bp"},
+      h("div", {class:"bp-top"}, h("span", {}, "✈️ Trip Debrief"), h("span", {}, "Boarding pass")),
+      h("div", {class:"bp-grid"},
+        h("div", {class:"bp-persona"}, h("span", {class:"em", "aria-hidden":"true"}, em), h("div", {}, h("small", {}, "Your traveller type"), h("b", {}, title), h("div", {style:"font-size:14px;margin-top:2px"}, line))),
+        h("div", {}, h("small", {}, "Passenger"), h("b", {text:name})),
+        h("div", {}, h("small", {}, "Destination"), h("b", {}, flags + " ", h("span", {text:destText}))),
+        h("div", {}, h("small", {}, "Miles earned"), h("b", {}, miles.toLocaleString("en-IN") + " 🪙")),
+        h("div", {}, h("small", {}, "Stamps"), h("div", {class:"bp-stamps"}, STAGES.slice(0, total).map(s => h("span", {"aria-label":s.name}, s.em))))),
+      h("div", {class:"barcode", style:"margin:0 18px 18px", "aria-hidden":"true"})),
+    h("div", {class:"nav"}, h("span", {class:"sub", style:"margin:0"}, "Share it with a friend who travels more than you 😉"),
+      navigator.share ? h("button", {class:"go", onclick:() => navigator.share({title:"Trip Debrief", text:"I just debriefed my last trip abroad ✈️ Takes 6 minutes:", url:location.href}).catch(() => {})}, "Share survey") : h("button", {class:"go", onclick:async e => { try{ await navigator.clipboard.writeText(location.href); e.currentTarget.textContent = "Link copied ✅"; }catch(_){} }}, "Copy survey link")));
+  swap(h("section", {class:"card pass", "aria-label":"Thank you"}, h("div", {class:"stub"}, h("span", {class:"st"}, "🏠 Home"), h("span", {}, "All stamps collected")), h("div", {class:"perf"}), body), 1);
+  setTimeout(() => confetti(70, .35), 300);
+}
+
+/* ================= keyboard ================= */
+addEventListener("keydown", e => {
+  if (document.querySelector(".overlay") || !ctx) return;
+  const tag = (e.target.tagName || "").toLowerCase();
+  const typing = tag === "textarea" || (tag === "input" && e.target.type !== "range") || tag === "select";
+  if (e.key === "Enter" && !e.shiftKey && tag !== "textarea"){
+    if (tag === "button" && e.target.id !== "go") return; // let buttons activate themselves
+    e.preventDefault(); next(); return;
+  }
+  if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.length === 1 ? e.key.toUpperCase() : e.key.toUpperCase();
+  if (ctx.key){ ctx.key(k); }
+});
+
+/* ================= boot ================= */
+buildRoute();
+const s = load(); if (s && s.miles) setMiles(s.miles);
+welcome();
+})();
+</script>
+</body>
+</html>
