@@ -1170,9 +1170,11 @@ function setup() {
 
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "tick") ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger("tick").timeBased().everyMinutes(1).create();
-  // A standalone script gets no automatic onOpen, so install one to show the menu.
+  // A standalone script gets no automatic onOpen, so install one to show the menu. Decide by SPREADSHEET_ID, not by
+  // getActiveSpreadsheet(): run from the Sheet's own menu, a standalone script also sees an active spreadsheet, and
+  // re-running setup that way used to delete the menu trigger without recreating it.
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "onOpen") ScriptApp.deleteTrigger(t); });
-  if (!bound) ScriptApp.newTrigger("onOpen").forSpreadsheet(ss).onOpen().create();
+  if (SPREADSHEET_ID || !bound) ScriptApp.newTrigger("onOpen").forSpreadsheet(ss).onOpen().create();
 
   refreshDashboard();
   ss.setActiveSheet(ss.getSheetByName(T.overview));
