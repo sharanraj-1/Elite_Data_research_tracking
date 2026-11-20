@@ -996,7 +996,7 @@ function aiSummary() {
   const d = readData_(ss), M = analyze_(d.R, d.S, new Date(), d.tests);
   const ok = aiWrite_(M);
   refreshDashboard();
-  ss.toast(ok ? "AI read updated at the top of 💡 Insights." : "The AI call failed. See Executions in Apps Script for the error.", "🤖 AI read", 8);
+  ss.toast(ok === true ? "AI read updated at the top of 💡 Insights." : "The AI read was not updated: " + ok, "🤖 AI read", 12);
 }
 
 /** Called from tick: refresh the AI read when enough new responses arrived and it has been a while. */
@@ -1006,18 +1006,28 @@ function aiMaybe_(M) {
   let last = {};
   try { last = JSON.parse(p.getProperty("AI_SUMMARY") || "{}"); } catch (e) { last = {}; }
   if (last.at && (M.n - (last.n || 0) < AI.MIN_NEW || Date.now() - last.at < AI.MIN_GAP_MIN * 60000)) return;
-  if (aiWrite_(M)) p.setProperty("dirty", "2"); // re-render Insights on the next tick
+  if (aiWrite_(M) === true) p.setProperty("dirty", "2"); // re-render Insights on the next tick
 }
 
+/** Stores a new AI read. Returns true, or a short reason it failed. A failed call never replaces a good read. */
 function aiWrite_(M) {
   const p = PropertiesService.getScriptProperties();
   try {
     const model = p.getProperty("AI_MODEL") || AI.MODEL;
     const text = aiCall_(p.getProperty("OPENROUTER_API_KEY"), model, aiBrief_(M));
-    if (!text) return false;
     p.setProperty("AI_SUMMARY", JSON.stringify({ at: Date.now(), n: M.n, model: model, text: text.slice(0, 8000) }));
     return true;
-  } catch (e) { console.warn("AI read failed: " + e.message); return false; }
+  } catch (e) { console.warn("AI read failed: " + e.message); return e.message.slice(0, 160); }
+}
+
+/** A usable read has its headline and findings sections. Thinking models can run out of room and return fragments. */
+function aiValid_(text) { return /HEADLINE/i.test(text || "") && /KEY FINDINGS/i.test(text || ""); }
+
+/** Normalises bullets ("* - x", "* x", "• x" → "- x") and drops lines that are only punctuation. */
+function aiClean_(text) {
+  return String(text || "").replace(/\*\*/g, "").split(/\r?\n/).map(function (x) {
+    return x.replace(/^\s*(?:[*•]\s*)+(?:-\s*)?/, "- ").replace(/\s+$/, "");
+  }).filter(function (x) { return !x.trim() || /[A-Za-z0-9]/.test(x); }).join("\n").trim();
 }
 
 /** The numbers the model is allowed to use: aggregated counts with their bases, plus typed stories. No contact data. */
@@ -1056,20 +1066,34 @@ function aiCall_(key, model, brief) {
     "STORY THEMES: up to 4 lines starting with '- ': a theme, how many stories mention it, and a short quote under 15 words.\n" +
     "ASK IN THE 15-MINUTE INTERVIEWS: 3 questions starting with '- '.\n" +
     "CAVEATS: 1 to 2 lines.\n\nDATA:\n" + JSON.stringify(brief);
-  const res = UrlFetchApp.fetch(AI.URL, {
-    method: "post", contentType: "application/json", muteHttpExceptions: true,
-    headers: { Authorization: "Bearer " + key, "X-Title": "Trip Debrief dashboard" },
-    payload: JSON.stringify({ model: model, temperature: 0.2, max_tokens: 1400, messages: [{ role: "system", content: system }, { role: "user", content: user }] })
-  });
-  if (res.getResponseCode() !== 200) throw new Error("OpenRouter " + res.getResponseCode() + ": " + res.getContentText().slice(0, 300));
-  const j = JSON.parse(res.getContentText());
-  return j.choices && j.choices[0] && j.choices[0].message ? String(j.choices[0].message.content || "").trim() : "";
+  // Gemini 3 models think before answering, and thinking counts against max_tokens. Keep thinking short and leave
+  // plenty of room for the answer; if the answer still comes back cut off, try once more with a tighter thinking budget.
+  const tries = [{ effort: "low", exclude: true }, { max_tokens: 1024, exclude: true }];
+  let why = "";
+  for (let i = 0; i < tries.length; i++) {
+    const res = UrlFetchApp.fetch(AI.URL, {
+      method: "post", contentType: "application/json", muteHttpExceptions: true,
+      headers: { Authorization: "Bearer " + key, "X-Title": "Trip Debrief dashboard" },
+      payload: JSON.stringify({ model: model, temperature: 0.2, max_tokens: 8000, reasoning: tries[i],
+        messages: [{ role: "system", content: system }, { role: "user", content: user }] })
+    });
+    if (res.getResponseCode() !== 200) throw new Error("OpenRouter " + res.getResponseCode() + ": " + res.getContentText().slice(0, 200));
+    const j = JSON.parse(res.getContentText());
+    const c = j.choices && j.choices[0] || {}, m = c.message || {};
+    const raw = Array.isArray(m.content) ? m.content.map(function (x) { return x && x.text || ""; }).join("") : String(m.content || "");
+    const text = aiClean_(raw);
+    if (aiValid_(text) && c.finish_reason !== "length") return text;
+    why = c.finish_reason === "length" ? "the model ran out of room (finish_reason length)" : "the reply had no HEADLINE / KEY FINDINGS sections";
+    console.warn("AI read attempt " + (i + 1) + ": " + why + ". Got " + raw.length + " chars.");
+  }
+  throw new Error(why + ". Try again, or set AI_MODEL in Script properties to another model.");
 }
 
 /** Writes the stored AI read at row r of the Insights tab and returns the next free row. */
 function renderAiRead_(sh, r) {
   let s = null;
   try { s = JSON.parse(PropertiesService.getScriptProperties().getProperty("AI_SUMMARY") || "null"); } catch (e) { s = null; }
+  if (s && !aiValid_(s.text)) s = null; // a cut-off read from before the fix is not shown
   const has = !!PropertiesService.getScriptProperties().getProperty("OPENROUTER_API_KEY");
   blockTitle_(sh, r, 2, "🤖 AI read (draft)", s ? "Written by " + s.model + " from " + s.n + " responses on " + Utilities.formatDate(new Date(s.at), CFG.TZ, "d MMM, h:mm a") +
     " IST. A draft: check every number against the tables before you quote it. Refreshes itself after " + AI.MIN_NEW + "+ new responses."

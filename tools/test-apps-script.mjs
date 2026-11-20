@@ -136,10 +136,13 @@ const sandbox = {
   ContentService: { createTextOutput: t => ({ text: t, setMimeType() { return this; } }), MimeType: { JSON: "json" } },
   ScriptApp: { getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: () => chain() },
   // stand-in for OpenRouter: records what would be sent and returns a canned read
-  UrlFetchApp: { fetch: (url, opts) => { aiCalls.push({ url, body: opts.payload }); return { getResponseCode: () => 200,
-    getContentText: () => JSON.stringify({ choices: [{ message: { content: "HEADLINE:\nTest headline about the post-purchase gap.\nKEY FINDINGS:\n- 1 of 2 problems was never sorted." } }] }) }; } }
+  UrlFetchApp: { fetch: (url, opts) => { aiCalls.push({ url, body: opts.payload }); const r = aiReplies.shift() || AI_GOOD; return { getResponseCode: () => 200,
+    getContentText: () => JSON.stringify({ choices: [r] }) }; } }
 };
-const aiCalls = [];
+const aiCalls = [], aiReplies = [];
+const AI_GOOD = { finish_reason: "stop", message: { content: "HEADLINE:\nTest headline about the post-purchase gap.\nKEY FINDINGS:\n* - 1 of 2 problems was never sorted." } };
+// what gemini-3.8-flash returned live when thinking used up max_tokens
+const AI_CUT = { finish_reason: "length", message: { content: "))\n*   - Flight and disruption alerts: 2 of 13.\n*   - WhatsApp" } };
 vm.createContext(sandbox);
 vm.runInContext(code, sandbox);
 const G = name => vm.runInContext(name, sandbox);
@@ -247,6 +250,23 @@ const sent = aiCalls.length ? aiCalls[0].body : "";
 expect("AI brief has no phone numbers or session ids", /98765|demo-fx|test-fixture/.test(sent), false);
 expect("AI brief includes the app asks and stories", /app_should_do_after_paying/.test(sent) && /hotel kept saying tomorrow/.test(sent), true);
 expect("AI read stored", JSON.parse(props.get("AI_SUMMARY") || "{}").text.startsWith("HEADLINE"), true);
+expect("AI bullets cleaned", JSON.parse(props.get("AI_SUMMARY")).text.includes("\n- 1 of 2 problems"), true);
+expect("AI call caps thinking", JSON.parse(aiCalls[0].body).reasoning.effort, "low");
+// a cut-off reply is retried once; the good second reply is stored
+aiCalls.length = 0; aiReplies.push(AI_CUT);
+G("aiSummary")();
+expect("cut-off reply retried", aiCalls.length, 2);
+expect("retry stored a full read", JSON.parse(props.get("AI_SUMMARY")).text.includes("KEY FINDINGS"), true);
+// two bad replies: nothing stored, the earlier good read stays
+const before = props.get("AI_SUMMARY");
+aiCalls.length = 0; aiReplies.push(AI_CUT, AI_CUT);
+G("aiSummary")();
+expect("two bad replies keep the earlier read", props.get("AI_SUMMARY"), before);
+// an old cut-off read already in properties is not rendered
+props.set("AI_SUMMARY", JSON.stringify({ at: Date.now(), n: 13, model: "m", text: "))\n- WhatsApp" }));
+G("refreshDashboard")();
+expect("cut-off stored read hidden", [...ss.getSheetByName("💡 Insights").cells.values()].some(v => String(v).includes("WhatsApp")), false);
+props.set("AI_SUMMARY", before);
 G("refreshDashboard")();
 props.delete("OPENROUTER_API_KEY"); props.delete("AI_SUMMARY");
 G("clearDemoData")(); G("clearTestData")();
