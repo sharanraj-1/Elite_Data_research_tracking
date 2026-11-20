@@ -65,6 +65,20 @@ Remove it with **Remove demo data** before you share any numbers.
 
 Every table states its base (N) under the title, so each share reads as n ÷ N.
 
+## AI read (optional)
+
+A Gemini model on OpenRouter writes a plain-English read of the results at the top of **💡 Insights**: a headline,
+key findings with n of N, what to fix or build first, themes in the stories, and questions for the interviews.
+
+1. In Apps Script, open **Project Settings** (gear icon) → **Script properties** → **Add script property**.
+2. Property `OPENROUTER_API_KEY`, value: your OpenRouter key (starts with `sk-or-`). Click **Save script properties**.
+3. In the Sheet, use **✈️ Trip Debrief → Write AI read now 🤖**. After that it refreshes itself whenever 3 or more
+   new responses arrive (at most every 30 minutes).
+
+Never paste the key into `Code.gs`: that file is published with the website. Optional: add `AI_MODEL` to use a
+different OpenRouter model (default `google/gemini-3.8-flash`). Only aggregated counts and the stories people typed are
+sent; names, phone numbers and session ids never leave the Sheet. The read is a draft: check numbers against the tables.
+
 ## Test records
 
 Add `?test=1` to the link (for example `https://trip-debrief.netlify.app/?test=1`) to make a clearly labelled test submission.

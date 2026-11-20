@@ -214,6 +214,7 @@ h2.q{font-size:clamp(21px,3.4vw,28px);line-height:1.22;font-weight:600;max-width
 .chip{display:inline-flex;align-items:center;gap:8px;padding:8px 15px 8px 9px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);box-shadow:2px 2px 0 var(--ink);font-weight:500;transition:transform .25s var(--spring),box-shadow .25s}
 .chip:hover{transform:translateY(-2px);box-shadow:3px 4px 0 var(--ink)}
 .chip:active{transform:scale(.97)}
+.chip{text-align:left}
 .chip .em{font-size:20px;transition:transform .45s var(--spring)}
 .chip:hover .em{transform:rotate(-10deg) scale(1.15)}
 .times .chip{padding:8px 14px}
@@ -513,6 +514,7 @@ select.field{appearance:none;background-image:url("data:image/svg+xml,<svg xmlns
   <input name="offline"><input name="offline_what"><input name="offline_what_other">
   <input name="delight_who"><input name="delight_who_other"><input name="delight_what"><input name="delight_what_other"><textarea name="delight_what_story"></textarea>
   <input name="group_friction"><input name="group_friction_other"><input name="extras_bought"><input name="extras_bought_other"><input name="extras_who"><input name="after_actions">
+  <input name="change"><input name="updates"><input name="sorted"><input name="app_wants">
   <input name="bonus_optin"><input name="tot_1"><input name="tot_2"><input name="tot_3"><input name="tot_4"><input name="tot_5"><input name="tot_6">
   <input name="layover"><input name="addons"><input name="upsell_timing"><input name="features_top3"><input name="disruption_mode"><input name="ai_tasks"><input name="support_pref"><input name="channel"><input name="concierge_pay">
   <input name="followup"><input name="contact_name"><input name="contact_phone"><input name="call_type"><input name="slot1"><input name="slot2"><input name="timezone">
@@ -565,235 +567,86 @@ select.field{appearance:none;background-image:url("data:image/svg+xml,<svg xmlns
 
 /* ================= content ================= */
 const STAGES = [
-  {id:"s1", name:"Check-in",      em:"🧳", stamp:"Checked in",   cheer:"Bags dropped, boarding pass in hand.", color:"#FF5B57"},
-  {id:"s2", name:"Pre-flight",    em:"🛂", stamp:"Cleared",      cheer:"Prep and booking changes logged. Smooth as a lounge espresso.", color:"#2433E6"},
-  {id:"s3", name:"On the ground", em:"🗺️", stamp:"Landed",       cheer:"You just told us what really happened on the trip. That's gold.", color:"#14C9A6"},
-  {id:"s4", name:"After the trip", em:"🌴", stamp:"Trip wrapped", cheer:"Thanks for telling us what happened after you got back.", color:"#E2A000"},
-  {id:"s5", name:"Bonus round",   em:"🤖", stamp:"Bonus done",   cheer:"Nearly home. Just one last question.", color:"#8A3FFC"},
-  {id:"s6", name:"Final call",    em:"☎️", stamp:"Home",         cheer:"", color:"#0B1257"}
+  {id:"s1", name:"Your trip",      em:"🧳", stamp:"Checked in",  cheer:"Bags dropped. Now the part we really care about.", color:"#FF5B57"},
+  {id:"s2", name:"After you paid", em:"💳", stamp:"Paid up",     cheer:"That's exactly what we're studying. Thank you.", color:"#2433E6"},
+  {id:"s3", name:"On the trip",    em:"🗺️", stamp:"Landed",      cheer:"You just told us what no booking site ever asks.", color:"#14C9A6"},
+  {id:"s4", name:"In the app",     em:"📱", stamp:"Designed",    cheer:"You just shaped the app you wish you'd had.", color:"#8A3FFC"},
+  {id:"s5", name:"Final call",     em:"☎️", stamp:"Home",        cheer:"", color:"#0B1257"}
 ];
 
 // Neutral prompts guide a story without putting words in anyone's mouth (nothing is inserted into the answer).
 const PROMPTS = {
-  incident: ["What happened?", "What did you do next?", "What was the outcome?"],
-  change:   ["What did you ask to change?", "Who had to approve it?", "How did it end?"],
-  hassle:   ["What made it hard?", "What did you do instead?"],
-  helped:   ["What did they do?", "Why did it matter to you?"]
+  incident: ["What happened?", "What did you do next?", "What was the outcome?"]
 };
 
 const has = (v, x) => Array.isArray(v) && v.includes(x);
 const hasAny = (v, xs) => Array.isArray(v) && v.some(x => xs.includes(x));
 const NOISSUE = ["None", "Can't recall"];
-const CORPORATE = a => ["Work or client meetings", "Company offsite, conference or incentive trip", "Mix of work and leisure"].includes(a.purpose)
-  || ["My employer (including reimbursement)", "Shared between employer and travellers"].includes(a.payer);
 const NO_TRIP_ISSUE = ["No inconvenience at all", "Can't recall"];
 const tripIssues = a => (Array.isArray(a.trip_issue) ? a.trip_issue : []).filter(x => !NO_TRIP_ISSUE.includes(x));
-const NO_HELP = ["Nobody, I sorted it myself", "I didn't try to get help"];
-const contacted = a => Array.isArray(a.trip_contact) && a.trip_contact.some(x => !NO_HELP.includes(x) && x !== "I tried but couldn't reach anyone");
-const amended = a => Array.isArray(a.amend) && a.amend.some(x => !["No, nothing changed", "Can't recall"].includes(x));
-const bonusYes = a => a.bonus_optin === "Yes, show me";
 
-// Questionnaire v2 (20 Nov 2026), revised after the research audit: the core flow asks about what actually happened.
-// Preference, feature and pricing ideas live in an optional, clearly labelled bonus round and are analysed separately.
+// Questionnaire v3 (20 Nov 2026): short version focused on the post-purchase experience, from paying for the trip
+// through the trip itself to what people want an app to do after they've paid. About 3 minutes, mostly single taps.
 const Q = [
-  // Optional: 13 of the first 42 visitors left on this screen when a name was required.
-  {id:"name", stage:"gate", type:"name", optional:true, title:"First up, what should we call you?",
-   sub:"Optional. Just a first name, and it only goes on your boarding pass at the end. Or tap Skip."},
-  {id:"gate_trip", stage:"gate", type:"single", title:"Have you taken an international trip?",
-   sub:"Leisure holidays, work trips, offsites, conferences and incentive trips all count. We'll ask about your most recent one.",
+  {id:"gate_trip", stage:"gate", type:"single", title:"Have you booked and taken an international trip?",
+   sub:"Holidays, work trips, offsites and conferences all count. We'll ask about your most recent one.",
    opts:[["✈️","Yes"],["🏠","No"]]},
 
-  // ---- S1 check-in: a short factual profile of the most recent trip
-  {id:"trip_count", stage:"s1", type:"single", optional:true, title:"How many trips abroad do you take in a typical year?",
-   sub:"Optional. A rough guess is fine.",
-   opts:[["1️⃣","Just 1"],["✌️","2 to 3"],["🌍","4 to 6"],["🚀","7 or more"],["🤷","Not sure"]]},
-  {id:"dest", stage:"s1", type:"chips", title:"On your most recent trip, where did you go?", sub:"Pick every country you visited.",
-   opts:[["🇦🇪","UAE"],["🇹🇭","Thailand"],["🇸🇬","Singapore"],["🇮🇩","Indonesia (Bali)"],["🇻🇳","Vietnam"],["🇲🇾","Malaysia"],["🇲🇻","Maldives"],["🇱🇰","Sri Lanka"],["🇯🇵","Japan"],["🇬🇧","UK"],["🇫🇷","France"],["🇮🇹","Italy"],["🇨🇭","Switzerland"],["🇪🇸","Spain"],["🇹🇷","Türkiye"],["🇺🇸","USA"],["🇦🇺","Australia"],["🌐","Somewhere else"]],
-   other:{when:"Somewhere else", ph:"Which country or countries?"}},
-  {id:"when", stage:"s1", type:"month", title:"When did that trip start?"},
+  // ---- S1 your trip: just enough context to read the answers
   {id:"purpose", stage:"s1", type:"single", title:"What was the main reason for the trip?",
    opts:[["🏖️","Leisure holiday"],["💼","Work or client meetings"],["🎤","Company offsite, conference or incentive trip"],["🍹","Mix of work and leisure"],["✨","Something else"]],
    other:{when:"Something else", ph:"Tell us the reason"}},
   {id:"companions", stage:"s1", type:"multi", title:"Who travelled with you?", sub:"Select all that apply.",
    opts:[["🧍","I travelled alone"],["💑","Partner or spouse"],["👶","Children"],["👵","Parents or other relatives"],["🍻","Friends"],["👔","Colleagues"],["➕","Someone else"]],
    exclusive:["I travelled alone"], other:{when:"Someone else", ph:"Who else came along?"}},
-  {id:"party", stage:"s1", type:"stepper", title:"How many of you were travelling, including you?", min:2, max:60,
-   sub:"Tap + to set the number.",
-   showIf:a => !has(a.companions,"I travelled alone")},
-  {id:"arranged", stage:"s1", type:"single", title:"How was the trip mainly arranged?",
-   opts:[["🏢","Through a travel company"],["🤝","Through a local travel agent"],["🧭","I booked it myself"],["🧩","A combination"],["🏛️","Employer or company travel desk"],["🤷","Someone else arranged it, not sure how"]]},
-  {id:"agency", stage:"s1", type:"chips", optional:true, title:"Which travel company or agent handled it?",
-   sub:"Pick any that apply, or skip. If your employer booked it, pick the agency if you know it.",
-   showIf:a => ["Through a travel company","Through a local travel agent","A combination","Employer or company travel desk"].includes(a.arranged),
-   opts:[["","Holiday Tribe"],["","MakeMyTrip"],["","Thomas Cook"],["","SOTC"],["","Veena World"],["","EaseMyTrip"],["","Cleartrip"],["","Yatra"],["","Pickyourtrail"],["","Booking.com"],["","Agoda"],["","Expedia"],["","Airbnb"],["","A local agent"],["","Another one"],["","Don't know"]],
-   exclusive:["Don't know"], other:{when:"Another one", ph:"Which one?"}},
-  {id:"role", stage:"s1", type:"single", title:"What was your role in planning it?",
-   opts:[["🧠","I was the main planner"],["🤜","We shared the planning"],["🛋️","Someone else arranged it"],["📋","I was the company organiser or travel coordinator"]]},
-  {id:"payer", stage:"s1", type:"single", title:"Who paid for the trip?",
-   opts:[["💳","Me or others in my travel party"],["🏢","My employer (including reimbursement)"],["⚖️","Shared between employer and travellers"],["✨","Someone else"],["🤐","Not sure or prefer not to say"]],
-   other:{when:"Someone else", ph:"Who paid?"}},
-  {id:"approver", stage:"s1", type:"single", title:"Who had to approve bookings or extra costs on this trip?",
-   sub:"The person who pays isn't always the one who approves.",
-   showIf:a => CORPORATE(a),
-   opts:[["🙋","I could approve it myself"],["👔","My manager"],["🏛️","Company travel desk or policy"],["💼","The client"],["🙅","Nothing needed approval"],["🤷","Not sure"]]},
-  {id:"spend", stage:"s1", type:"single", optional:true, title:"Roughly what did the whole trip cost, for everyone?",
-   sub:"Whole group, flights and stays included. Optional, and it stays private.",
-   opts:[["💸","Under ₹1 lakh"],["💰","₹1 to 3 lakh"],["💎","₹3 to 5 lakh"],["🥂","₹5 to 10 lakh"],["🛥️","₹10 lakh or more"],["🌐","Paid in another currency or unsure"],["🏢","Employer paid, amount unknown"],["🤐","Prefer not to say"]]},
+  {id:"arranged", stage:"s1", type:"single", title:"Who did you book the trip with?",
+   opts:[["🏢","A travel company or app"],["🤝","A local travel agent"],["🧭","I booked it all myself"],["🧩","A mix of these"],["🏛️","My employer or company travel desk"]]},
+  {id:"agency", stage:"s1", type:"chips", optional:true, title:"Which company or agent?", sub:"Optional. Pick any, or skip.",
+   showIf:a => ["A travel company or app","A local travel agent","A mix of these","My employer or company travel desk"].includes(a.arranged),
+   opts:[["","Holiday Tribe"],["","MakeMyTrip"],["","Thomas Cook"],["","SOTC"],["","Veena World"],["","EaseMyTrip"],["","Cleartrip"],["","Yatra"],["","Pickyourtrail"],["","Booking.com"],["","Agoda"],["","A local agent"],["","Another one"]],
+   other:{when:"Another one", ph:"Which one?"}},
 
-  // ---- S2 pre-flight: information gaps, things they arranged, and changes after confirmation
-  {id:"pre_issue", stage:"s2", type:"chips", title:"Between booking and take-off, was anything missing, unclear or late?",
+  // ---- S2 after you paid: the post-purchase window before the trip
+  {id:"pre_issue", stage:"s2", type:"chips", title:"After you paid, was anything missing, unclear or late before you flew?",
    sub:"Pick everything that applies, or None.",
-   opts:[["🛂","Visa or entry rules"],["🏨","Hotel confirmation or details"],["🚐","Airport pickup details"],["✈️","Flight changes or new timings"],["📄","Final itinerary or vouchers"],["🛡️","Insurance documents"],["💱","Forex or payment info"],["📶","SIM, eSIM or roaming"],["🎟️","Tour or activity tickets"],["🌦️","What to pack or local conditions"],["➕","Something else"],["✅","None"],["🤔","Can't recall"]],
+   opts:[["🛂","Visa or entry rules"],["🏨","Hotel confirmation or details"],["🚐","Airport pickup details"],["✈️","Flight changes or new timings"],["📄","Final itinerary or vouchers"],["🛡️","Insurance documents"],["💱","Forex or payment info"],["📶","SIM, eSIM or roaming"],["🎟️","Tour or activity tickets"],["➕","Something else"],["✅","None"],["🤔","Can't recall"]],
    exclusive:NOISSUE, other:{when:"Something else", ph:"What was missing, unclear or late?"}},
-  {id:"pre_impact", stage:"s2", type:"scale", title:"How much did that affect your preparation?",
-   showIf:a => Array.isArray(a.pre_issue) && !hasAny(a.pre_issue, NOISSUE),
-   opts:[["😌","Barely"],["🙂","A little"],["😐","Some scrambling"],["😣","A lot"],["🤯","Nearly derailed it"]],
-   story:{title:"Want to tell us what happened?", hint:"Optional. One or two lines is plenty.", prompts:PROMPTS.incident}},
-  {id:"pre_sorted", stage:"s2", type:"chips", title:"After booking, which of these did you arrange yourself?",
-   sub:"Only things you personally sorted, not your agent or employer.",
-   opts:[["💱","Forex card or cash"],["📶","eSIM or roaming pack"],["🛡️","Travel or medical insurance"],["🛂","Visa"],["🚘","Airport transfers"],["🛋️","Lounge access"],["⬆️","Seat or cabin upgrade"],["🍽️","Restaurant reservations"],["🎟️","Tours and experiences"],["🚗","Self-drive car hire"],["📱","Local apps like Grab, Uber or Bolt"],["🙅","None of these"],["➕","Something else"],["🤝","Someone else sorted all of it"]],
-   exclusive:["None of these", "Someone else sorted all of it"], other:{when:"Something else", ph:"What else did you arrange?"}},
-  {id:"pre_pain", stage:"s2", type:"single", title:"Which of those was the biggest hassle to sort?", dynFrom:"pre_sorted",
-   showIf:a => Array.isArray(a.pre_sorted) && a.pre_sorted.filter(x => x !== "Something else").length >= 2 && !hasAny(a.pre_sorted, ["None of these", "Someone else sorted all of it"]),
-   dyn:a => {
-     const src = Q.find(q => q.id === "pre_sorted").opts;
-     return src.filter(o => has(a.pre_sorted, o[1]) && o[1] !== "Something else").concat([["😎","Honestly, none were a hassle"]]);
-   },
-   story:{title:"What made it a hassle?", hint:"Optional. And what did you do instead?", prompts:PROMPTS.hassle}},
-  {id:"amend", stage:"s2", type:"chips", title:"After the booking was confirmed, did you ask to change anything?",
-   sub:"Pick everything you asked to change, or No.",
-   opts:[["✈️","Flights or dates"],["🏨","Hotel or room"],["🚐","Transfers"],["🎟️","Tours or activities"],["👥","Who was travelling, or names"],["🍽️","Meals or special requests"],["➕","Something else"],["🙅","No, nothing changed"],["🤔","Can't recall"]],
-   exclusive:["No, nothing changed", "Can't recall"], other:{when:"Something else", ph:"What did you ask to change?"}},
-  {id:"amend_outcome", stage:"s2", type:"single", title:"How did the change go?",
-   showIf:a => amended(a),
-   opts:[["⚡","Done quickly, no fuss"],["🔁","Done, but I had to chase"],["💸","Done, with an extra charge"],["⛔","Couldn't be changed"],["⏳","Still pending"],["🤔","Can't recall"]],
-   story:{title:"Want to tell us how it went?", hint:"Optional.", prompts:PROMPTS.change}},
-  {id:"amend_approver", stage:"s2", type:"single", title:"Who had to approve the change or any extra cost?",
-   showIf:a => amended(a) && CORPORATE(a),
-   opts:[["🙋","I decided myself"],["👔","My manager"],["🏛️","Company travel desk or policy"],["🏢","The travel company or supplier"],["🤷","Not sure"]]},
+  {id:"change", stage:"s2", type:"single", title:"After you paid, did you need to change anything in the booking?",
+   opts:[["🙅","No changes"],["⚡","Yes, and it was quick"],["🔁","Yes, but I had to chase"],["💸","Yes, and it cost extra"],["⛔","Yes, but it couldn't be done"],["🤔","Can't recall"]]},
+  {id:"updates", stage:"s2", type:"single", title:"After you paid, how were you mostly kept in the loop?",
+   opts:[["📱","In the app"],["💬","On WhatsApp"],["✉️","By email"],["📞","By phone calls"],["🔁","I had to keep asking"],["🧭","I handled everything myself"]]},
 
-  // ---- S3 on the ground: what actually happened, the impact, and the recovery
-  {id:"trip_issue", stage:"s3", type:"multi", title:"On this trip, was there an inconvenience or problem that affected you?",
+  // ---- S3 on the trip: what went wrong and how it got fixed
+  {id:"trip_issue", stage:"s3", type:"multi", title:"On the trip, was there a problem that affected you?",
    sub:"Pick all that happened. No problems is just as useful to us.",
    exclusive:NO_TRIP_ISSUE,
-   opts:[["⏰","Flight delay or cancellation"],["🧳","Lost or delayed baggage"],["🏨","Hotel not as promised"],["🚐","Transfer late or didn't show"],["💳","Payment or forex trouble"],["📶","No data or connectivity"],["🗣️","Language barrier"],["🤒","Health or safety scare"],["👥","Group coordination chaos"],["🧾","Splitting bills"],["🍽️","Couldn't get bookings for food or activities"],["🌀","Something else"],["🎉","No inconvenience at all"],["🤔","Can't recall"]],
+   opts:[["⏰","Flight delay or cancellation"],["🧳","Lost or delayed baggage"],["🏨","Hotel not as promised"],["🚐","Transfer late or didn't show"],["💳","Payment or forex trouble"],["📶","No data or connectivity"],["🗣️","Language barrier"],["🤒","Health or safety scare"],["👥","Group coordination chaos"],["🍽️","Couldn't get bookings for food or activities"],["🌀","Something else"],["🎉","No inconvenience at all"],["🤔","Can't recall"]],
    other:{when:"Something else", ph:"What went wrong?"}},
   {id:"trip_worst", stage:"s3", type:"single", title:"Which one affected you most?", dynFrom:"trip_issue",
-   sub:"The next few questions are about this one.",
    showIf:a => tripIssues(a).length >= 2,
    dyn:a => Q.find(q => q.id === "trip_issue").opts.filter(o => tripIssues(a).includes(o[1]))},
-  {id:"trip_hit", stage:"s3", type:"chips", title:"What did it cost you?", sub:"For the main problem. Pick all that took a hit.",
-   showIf:a => tripIssues(a).length > 0,
-   opts:[["⏳","Time"],["💸","Money"],["🗓️","Plans"],["🛋️","Comfort"],["😤","Peace of mind"]]},
-  {id:"trip_time", stage:"s3", type:"single", title:"Roughly how much time did you lose?",
-   showIf:a => tripIssues(a).length > 0 && has(a.trip_hit, "Time"),
-   opts:[["⏱️","Under an hour"],["🕐","1 to 3 hours"],["🕒","3 to 6 hours"],["🌗","Most of a day"],["📅","More than a day"],["🤷","Not sure"]]},
-  {id:"trip_money", stage:"s3", type:"single", title:"Roughly how much extra did it cost?",
-   sub:"For your whole group, in rupees or the equivalent.",
-   showIf:a => tripIssues(a).length > 0 && has(a.trip_hit, "Money"),
-   opts:[["🪙","Under ₹5,000"],["💵","₹5,000 to 20,000"],["💰","₹20,000 to 50,000"],["💎","₹50,000 or more"],["🤷","Not sure"]]},
   {id:"trip_sev", stage:"s3", type:"scale", title:"How much did it affect the trip?",
    showIf:a => tripIssues(a).length > 0,
    opts:[["🙃","Mild annoyance"],["😕","Irritating"],["😠","Really frustrating"],["😫","Ruined a day"],["💀","Ruined the trip"]],
-   story:{title:"Tell us what happened", hint:"Optional, but this helps us most.", prompts:PROMPTS.incident}},
-  {id:"trip_contact", stage:"s3", type:"chips", title:"Who did you reach out to for help?",
+   story:{title:"Want to tell us what happened?", hint:"Optional, but it helps us most.", prompts:PROMPTS.incident}},
+  {id:"sorted", stage:"s3", type:"single", title:"How did it get sorted?",
    showIf:a => tripIssues(a).length > 0,
-   opts:[["📱","Booking app support"],["🤝","Travel agent"],["🏨","Hotel staff"],["✈️","Airline"],["🚖","Driver or transfer company"],["🏛️","Company travel desk"],["🙋","Friends or family"],["🧘","Nobody, I sorted it myself"],["🙅","I didn't try to get help"],["📵","I tried but couldn't reach anyone"],["➕","Someone else"]],
-   exclusive:NO_HELP, other:{when:"Someone else", ph:"Who did you contact?"}},
-  {id:"trip_ack", stage:"s3", type:"single", title:"After you first reached out, how long until someone responded?",
-   showIf:a => tripIssues(a).length > 0 && contacted(a),
-   opts:[["⚡","Within 15 minutes"],["⏱️","15 to 60 minutes"],["🕐","1 to 4 hours"],["🌗","Later that day"],["📅","Next day or later"],["🔇","Nobody responded"],["🤔","Can't recall"]]},
-  {id:"trip_followups", stage:"s3", type:"stepper", title:"After that first contact, how many times did you have to follow up?",
-   sub:"Count reminders and chasers, not the first message.", min:0, max:30, icon:"📞",
-   quick:[[0, "None, once was enough"], ["Can't recall", "Can't recall"]],
-   showIf:a => tripIssues(a).length > 0 && contacted(a)},
-  {id:"trip_resolved", stage:"s3", type:"single", title:"Did it get resolved?",
-   showIf:a => tripIssues(a).length > 0,
-   opts:[["✅","Yes, fully"],["🌓","Partly"],["❌","No"],["🏳️","I gave up chasing"],["⏳","Still pending"],["🤔","Can't recall"]]},
-  {id:"trip_fix_time", stage:"s3", type:"single", title:"How long until it was actually sorted?",
-   showIf:a => tripIssues(a).length > 0 && ["Yes, fully", "Partly"].includes(a.trip_resolved),
-   opts:[["⚡","Within an hour"],["🌗","Same day"],["📅","1 to 3 days"],["🗓️","Longer than 3 days"],["🤔","Can't recall"]]},
-  {id:"offline", stage:"s3", type:"single", title:"Was there a moment you needed trip documents or help but couldn't get online?",
-   opts:[["📵","Yes"],["📶","No"],["🤔","Can't recall"]]},
-  {id:"offline_what", stage:"s3", type:"chips", title:"What did you do?",
-   showIf:a => a.offline === "Yes",
-   opts:[["📸","Used screenshots or saved files"],["🖨️","Used printed copies"],["🙋","Asked staff or locals"],["📡","Found Wi-Fi"],["⏳","Waited until I was back online"],["❌","Couldn't get what I needed"],["➕","Something else"]],
-   other:{when:"Something else", ph:"What did you do?"}},
-  {id:"delight_who", stage:"s3", type:"single", title:"Who made you feel looked after on this trip?",
-   sub:"Think of a moment someone saved you effort.",
-   opts:[["🤝","Agent or travel company"],["🏨","Hotel"],["🚖","Driver"],["✈️","Airline"],["📱","An app"],["🧑‍🤝‍🧑","A local or a stranger"],["🏛️","Company coordinator or travel desk"],["➕","Someone else"],["🙅","Nobody stood out"]],
-   other:{when:"Someone else", ph:"Who was it?"}},
-  {id:"delight_what", stage:"s3", type:"chips", title:"What did they do that helped?",
-   showIf:a => a.delight_who && a.delight_who !== "Nobody stood out",
-   opts:[["🔔","Updated me before I had to ask"],["🛠️","Fixed a problem without me chasing"],["⬆️","Gave an upgrade or extra"],["⏰","Waited for a late arrival"],["🗺️","Shared a great local tip"],["🎂","Celebrated an occasion"],["🧳","Handled bags or logistics"],["🗣️","Spoke my language"],["➕","Something else"]],
-   other:{when:"Something else", ph:"What did they do?"},
-   story:{title:"Why did it matter?", hint:"Optional.", prompts:PROMPTS.helped}},
+   opts:[["⚡","Quickly, by the travel company or app"],["🔁","Only after I chased them"],["🏨","By the hotel, airline or driver"],["🧘","I sorted it myself"],["🌓","Only partly sorted"],["❌","It never got sorted"]]},
 
-  // ---- S4 after the trip: real behaviour, not intentions
-  {id:"group_friction", stage:"s4", type:"chips", title:"On this trip, did coordinating with your group cause a problem?",
-   showIf:a => Array.isArray(a.companions) && !has(a.companions,"I travelled alone"),
-   opts:[["🗳️","Deciding what to do"],["💸","Who owes what"],["📍","Splitting up and meeting again"],["📋","Who's booking what"],["🐢","Everyone moves at a different pace"],["➕","Something else"],["😇","Nothing, we're in sync"]],
-   exclusive:["Nothing, we're in sync"], other:{when:"Something else", ph:"What caused friction?"}},
-  {id:"extras_bought", stage:"s4", type:"chips", title:"After booking, did you actually buy, or try to buy, any extras?",
-   sub:"Only things that happened on this trip.",
-   opts:[["🚘","Airport transfer"],["🛋️","Lounge access"],["⬆️","Seat or cabin upgrade"],["🎟️","Tours or activities"],["🎂","Special occasion setup"],["🛡️","Travel insurance"],["🍽️","Restaurant bookings"],["📶","SIM or eSIM"],["⛔","Tried to buy, but couldn't"],["➕","Something else"],["🙅","None"]],
-   exclusive:["None"], other:{when:"Something else", ph:"What did you buy?"}},
-  {id:"extras_who", stage:"s4", type:"single", title:"Who decided on and paid for those extras?",
-   showIf:a => Array.isArray(a.extras_bought) && a.extras_bought.some(x => !["None", "Tried to buy, but couldn't"].includes(x)),
-   opts:[["🙋","I did"],["👥","Someone else in my group"],["🏢","My employer"],["⚖️","A mix"]]},
-  {id:"after_actions", stage:"s4", type:"chips", title:"Since the trip, have you done any of these?",
-   opts:[["📣","Recommended the travel company or agent to someone"],["🔁","Booked with them again"],["⭐","Left a review or rating"],["💭","Wanted to give feedback but didn't or couldn't"],["🙅","None of these"],["🧭","Not applicable, I booked it myself"]],
-   exclusive:["None of these", "Not applicable, I booked it myself"]},
+  // ---- S4 in the app: what the post-purchase experience should do
+  {id:"app_wants", stage:"s4", type:"chips", max:3, title:"After you've paid, what should a travel app do for you? Pick up to 3.",
+   sub:"None or Not sure is fine.",
+   exclusive:["None of these", "Not sure"],
+   opts:[["🔔","Live updates if anything changes"],["📄","All documents and vouchers in one place"],["🛂","Visa and packing checklist reminders"],["🔁","Change or cancel in a few taps"],["💬","24/7 human help on WhatsApp"],["🚖","Airport transfers and local rides sorted"],["💱","Forex, eSIM and insurance in one place"],["👥","Group plans, polls and bill splitting"],["🗺️","A day plan that adapts on the go"],["🎟️","Book tables, tours and extras"],["🙅","None of these"],["🤷","Not sure"]]},
 
-  // ---- S5 bonus round: optional concept test, analysed separately from what actually happened
-  {id:"bonus_optin", stage:"s5", type:"single", title:"Bonus round: 2 minutes on app ideas?",
-   sub:"Totally optional. These questions are about ideas, not your trip, and we analyse them separately.",
-   opts:[["🚀","Yes, show me"],["⏭️","Skip to the end"]]},
-  {id:"tot", stage:"s5", type:"tot", title:"Quick-fire: this or that?", sub:"Ideas, not your trip. Go with your gut.",
-   showIf:bonusYes,
-   pairs:[
-     [["⚡","Direct flight, higher fare"],["💰","Cheaper fare, longer layover"]],
-     [["🏛️","Five-star polish"],["📸","Verified real photos and spotless hygiene"]],
-     [["🤝","A human travel agent"],["📱","An app that handles everything"]],
-     [["🏨","One base for the whole trip"],["🧭","Several stays, keep moving"]],
-     [["🗓️","Every hour planned"],["🎲","Room to wander"]],
-     [["🤖","AI acts, then tells me"],["🙋","Ask me before every action"]]
-   ]},
-  {id:"layover", stage:"s5", type:"slider", title:"What's the longest layover you'd take to save money?", min:0, max:12,
-   sub:"Drag the plane to your answer.", showIf:bonusYes},
-  {id:"addons", stage:"s5", type:"chips", title:"Which of these extras would appeal to you on a future trip?",
-   sub:"An idea check, not a purchase.", showIf:bonusYes,
-   opts:[["🛋️","Lounge access"],["⬆️","Seat or cabin upgrade"],["🚘","Luxury airport transfer"],["🎂","Anniversary cake or surprise setup"],["🕯️","Candlelight dinner"],["💼","Boardroom or workspace access"],["🧖","Spa or wellness booking"],["🎟️","Skip-the-line experiences"],["📸","Private photographer"],["🛡️","Premium insurance cover"],["🙅","None, thanks"]],
-   exclusive:["None, thanks"]},
-  {id:"upsell_timing", stage:"s5", type:"single", title:"When does an offer feel helpful instead of pushy?", showIf:bonusYes,
-   opts:[["🛒","Right at checkout"],["📅","About a week before I fly"],["🛫","On the way, at the airport"],["🛬","Once I land"],["📍","Only when it fits where I am right then"],["🚫","Never, don't sell to me"]]},
-  {id:"features_top3", stage:"s5", type:"rank", pick:3, title:"Which of these app ideas appeal to you? Pick up to 3, in order.",
-   sub:"Tap in order of appeal. Tap again to undo. None or Not sure is fine.", showIf:bonusYes,
-   opts:[["🛂","Visa and document checklist with reminders"],["⚠️","Live disruption alerts with rebooking help"],["💱","Forex and card tips"],["📶","One-tap eSIM setup"],["🛡️","Travel, medical and self-drive insurance"],["🚖","Guide to local ride apps like Grab, Uber and Bolt"],["🍽️","An AI that calls restaurants and books tables"],["👥","A group chat with an AI trip admin"],["🧾","Built-in bill splitting"],["📍","Meet-up spots when the group splits up"],["🗺️","A day plan that adapts to weather and delays"],["🛎️","24/7 human concierge on WhatsApp"],["🏷️","Lounge, upgrade and transfer deals"],["🙅","None of these appeal"],["🤷","Not sure"]],
-   exclusive:["None of these appeal", "Not sure"]},
-  {id:"disruption_mode", stage:"s5", type:"chips", title:"Imagine your flight is cancelled at midnight. What would you want an app to do?",
-   sub:"Pick any that apply.", showIf:bonusYes,
-   opts:[["🔔","Just alert me fast"],["🧾","Show my options, I'll choose"],["🤖","Rebook within my rules, then tell me"],["☎️","Connect me to a human right away"]]},
-  {id:"ai_tasks", stage:"s5", type:"chips", title:"Which jobs would you be comfortable letting an AI assistant do without asking first?",
-   sub:"A comfort check, not permission.", showIf:bonusYes,
-   opts:[["📡","Track my flights"],["🗺️","Build my itinerary"],["📞","Call and book restaurant tables"],["🗳️","Run polls in the group chat"],["📋","Divide trip tasks in the group"],["🧾","Track and split expenses"],["📍","Suggest where to meet"],["🔁","Rebook a cancelled flight"],["🛒","Buy small add-ons under ₹5,000"],["🙅","None, I want to approve everything"]],
-   exclusive:["None, I want to approve everything"]},
-  {id:"support_pref", stage:"s5", type:"single", title:"If something went wrong abroad, how would you want help?", showIf:bonusYes,
-   opts:[["🤖","AI chat, instant"],["💬","Chat with a human"],["📞","A phone call"],["🔀","AI first, human when I ask"],["🟢","WhatsApp with a real person"]]},
-  {id:"channel", stage:"s5", type:"chips", max:2, title:"Where should trip updates reach you? Pick up to 2.", showIf:bonusYes,
-   opts:[["💬","WhatsApp"],["🔔","App notifications"],["✉️","Email"],["📨","SMS"],["📞","A call, for anything urgent"]]},
-  {id:"concierge_pay", stage:"s5", type:"single", title:"Would a paid concierge that handles everything after booking interest you?",
-   sub:"A rough reaction to an idea, not a purchase.", showIf:bonusYes,
-   opts:[["🙅","No, it should be free"],["🪙","Up to ₹999 a trip"],["💳","₹1,000 to ₹2,999 a trip"],["💎","₹3,000 or more a trip"],["🔁","Yes, as an annual membership"],["🤷","Not sure"],["🏢","It wouldn't be my decision"]]},
-
-  // ---- S6 final call: optional interview recruitment
-  {id:"followup", stage:"s6", type:"single", title:"Up for a 15-minute chat about this trip?",
+  // ---- S5 final call: optional interview recruitment
+  {id:"followup", stage:"s5", type:"single", title:"Up for a 15-minute chat about this trip?",
    sub:"Optional. Saying yes only lets us contact you to schedule this chat. No marketing, and we'll ask before recording.",
    opts:[["☕","Yes, happy to chat"],["🙅","Not this time"]]},
-  {id:"contact", stage:"s6", type:"contact", title:"How do we reach you?",
+  {id:"contact", stage:"s5", type:"contact", title:"How do we reach you?",
    sub:"We'll use your number only for this research follow-up and message you to confirm a time before calling.",
    showIf:a => a.followup === "Yes, happy to chat"},
-  {id:"slots", stage:"s6", type:"slots", title:"Pick two times that suit you",
+  {id:"slots", stage:"s5", type:"slots", title:"Pick two times that suit you",
    sub:"These are preferences, not bookings. We'll confirm a time with you first.",
    showIf:a => a.followup === "Yes, happy to chat"}
 ];
@@ -812,7 +665,7 @@ const SOURCE = (() => {
 })();
 // Questionnaire version: stored with every record so answers from different versions are never silently mixed.
 // v1 = original questions (19 Nov 2026), v2 = revised after the research audit (20 Nov 2026).
-const QV = "2";
+const QV = "3"; // v3 = short post-purchase version (20 Nov 2026)
 // Add ?test=1 to the link for a clearly labelled test record. The dashboard counts these separately and leaves them out of results.
 const TEST = new URLSearchParams(location.search).has("test");
 let sid = null, viewT = 0;
@@ -827,7 +680,7 @@ function send(type, extra = {}){
 const short = v => Array.isArray(v) ? v.join(" | ") : (v == null ? "" : String(v));
 
 /* ================= state ================= */
-const LS = "tripDebrief.v3"; // bumped whenever questions change, so saved positions from an older version are never reused
+const LS = "tripDebrief.v4"; // bumped whenever questions change, so saved positions from an older version are never reused
 let A = {}, hist = [], cur = -1, miles = 0, earned = {}, stamped = {}, answeredInStage = 0;
 const $ = (s, r = document) => r.querySelector(s);
 const main = $("#main");
@@ -1672,8 +1525,8 @@ function welcome(){
     h("div", {class:"hero"}, h("h1", {}, ...words("Tell us about your last trip abroad")), em("🌍", "globe", true)),
     h("p", {class:"lede reveal", style:"--i:4"}, "We're Karan and Sharan, students researching what happens after you book an international trip: holidays, work travel, offsites, conferences. Answer about your most recent trip abroad. Trips with no problems are just as useful."),
     h("div", {class:"facts"},
-      h("div", {class:"reveal", style:"--i:6"}, em("⚡", "", true), h("b", {}, "Mostly taps"), "bonus round is optional"),
-      h("div", {class:"reveal", style:"--i:7"}, em("🛂"), h("b", {}, "5 stamps"), "to collect"),
+      h("div", {class:"reveal", style:"--i:6"}, em("⚡", "", true), h("b", {}, "~3 minutes"), "mostly single taps"),
+      h("div", {class:"reveal", style:"--i:7"}, em("🛂"), h("b", {}, STAGES.length - 1 + " stamps"), "to collect"),
       h("div", {class:"reveal", style:"--i:8"}, em("🔒", "", true), h("b", {}, "Private"), "phone only if you opt in")),
     h("div", {class:"nav"},
       resume ? h("button", {class:"back", onclick:() => { clear(); A = {}; hist = []; earned = {}; stamped = {}; setMiles(0); start(); }}, "Start over") : h("span"),
@@ -1813,8 +1666,7 @@ async function finish(){
 }
 function passScreen(){
   const [pem, title, line] = persona();
-  const flags = (A.dest || []).map(d => { const o = Q.find(q => q.id === "dest").opts.find(x => x[1] === d); return o ? o[0] : ""; }).join(" ") || "🌍";
-  const destText = (A.dest || []).filter(d => d !== "Somewhere else").concat(A.dest_other ? [A.dest_other] : []).join(", ") || "Somewhere wonderful";
+  const tripText = A.purpose === "Something else" ? (A.purpose_other || "A trip abroad") : (A.purpose || "A trip abroad");
   const name = (A.name || A.contact_name || "").trim() || "Fellow traveller";
   const total = STAGES.length - 1;
   const first = name.split(/\s+/)[0];
@@ -1828,7 +1680,7 @@ function passScreen(){
       h("div", {class:"bp-grid"},
         h("div", {class:"bp-persona"}, em(pem, "", true), h("div", {}, h("small", {}, "Your traveller type"), h("b", {}, title), h("div", {style:"font-size:14px;margin-top:2px"}, line))),
         h("div", {}, h("small", {}, "Passenger"), h("b", {text:name})),
-        h("div", {}, h("small", {}, "Destination"), h("b", {}, flags + " ", h("span", {text:destText}))),
+        h("div", {}, h("small", {}, "Trip"), h("b", {}, em("🌍"), " ", h("span", {text:tripText}))),
         h("div", {}, h("small", {}, "Miles earned"), h("b", {}, miles.toLocaleString("en-IN") + " ", em("🪙"))),
         h("div", {}, h("small", {}, "Stamps"), h("div", {class:"bp-stamps"}, STAGES.slice(0, total).map(s => h("span", {"aria-label":s.name}, s.em))))),
       h("div", {class:"barcode", style:"margin:0 18px 18px", "aria-hidden":"true"})),

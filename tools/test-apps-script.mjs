@@ -134,8 +134,12 @@ const sandbox = {
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => props.get(k) ?? null, setProperty: (k, v) => props.set(k, String(v)) }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   ContentService: { createTextOutput: t => ({ text: t, setMimeType() { return this; } }), MimeType: { JSON: "json" } },
-  ScriptApp: { getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: () => chain() }
+  ScriptApp: { getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: () => chain() },
+  // stand-in for OpenRouter: records what would be sent and returns a canned read
+  UrlFetchApp: { fetch: (url, opts) => { aiCalls.push({ url, body: opts.payload }); return { getResponseCode: () => 200,
+    getContentText: () => JSON.stringify({ choices: [{ message: { content: "HEADLINE:\nTest headline about the post-purchase gap.\nKEY FINDINGS:\n- 1 of 2 problems was never sorted." } }] }) }; } }
 };
+const aiCalls = [];
 vm.createContext(sandbox);
 vm.runInContext(code, sandbox);
 const G = name => vm.runInContext(name, sandbox);
@@ -170,10 +174,10 @@ G("seedDemoData")();
 const M = G("analyze_")(...(() => { const d = G("readData_")(ss); return [d.R, d.S, new Date()]; })());
 console.log(`\nDemo: ${M.sessions.started} sessions, ${M.n} completed, completion ${(M.sessions.rate * 100).toFixed(0)}%`);
 console.log("Drop-off stages:", JSON.stringify(M.dropStages));
-console.log("Top features:", M.features.slice(0, 3).map(f => `${f.f} (${Math.round(f.idx)})`).join("; "));
+console.log("Top app asks:", M.appWantsRanked.slice(0, 3).map(f => `${f[0]} (${f[1]})`).join("; "));
 console.log("\nInsights:");
 M.insights.forEach(i => console.log(`  [${i[0]}] ${i[1]} ${i[2]}\n         ${i[3]}`));
-for (const name of ["📊 Overview", "🚦 Drop-off", "🔍 Pain points", "🧳 After & corporate", "🧭 Preferences", "🚀 Strategy", "💡 Insights", "✅ Research quality"]) {
+for (const name of ["📊 Overview", "🚦 Drop-off", "🔍 Pain points", "📱 In the app", "💡 Insights", "✅ Research quality"]) {
   const s = ss.getSheetByName(name);
   if (!s) { fail(`tab ${name} missing`); continue; }
   console.log(`Tab ${name}: ${s.getLastRow()} rows, ${s.charts.length} charts`);
@@ -183,28 +187,28 @@ console.log(`After clearing demo: sessions=${se.getLastRow() - 1}, responses=${r
 
 // ---- labelled fixtures: each counted number is checked by hand against these records ----
 // ids start with "demo-fx" so "Remove demo data" clears them; the one "test-" record must never be counted.
-const base = { name: "Fixture", gate_trip: "Yes", dest: ["UAE"], when: "October 2026", purpose: "Leisure holiday", companions: ["Friends"], party: 4,
-  arranged: "Through a travel company", role: "I was the main planner", payer: "Me or others in my travel party", pre_issue: ["None"], pre_sorted: ["None of these"],
-  amend: ["No, nothing changed"], offline: "No", delight_who: "Nobody stood out", extras_bought: ["None"], after_actions: ["None of these"], bonus_optin: "Skip to the end", followup: "Not this time" };
+const base = { gate_trip: "Yes", purpose: "Leisure holiday", companions: ["Friends"], arranged: "A travel company or app", pre_issue: ["None"],
+  change: "No changes", updates: "In the app", app_wants: ["Live updates if anything changes"], followup: "Not this time" };
 const FIX = {
-  "demo-fx-noissue": { trip_issue: ["No inconvenience at all"], spend: "₹1 to 3 lakh" },
-  "demo-fx-zerofu": { trip_issue: ["Lost or delayed baggage"], trip_hit: ["Time"], trip_time: "1 to 3 hours", trip_sev: "3 - Really frustrating", trip_contact: ["Airline"],
-    trip_ack: "Within 15 minutes", trip_followups: 0, trip_resolved: "Yes, fully", trip_fix_time: "Same day",
-    bonus_optin: "Yes, show me", features_top3: ["None of these appeal"] },
-  "demo-fx-unresolved": { trip_issue: ["Flight delay or cancellation", "Hotel not as promised"], trip_worst: "Hotel not as promised", trip_hit: ["Money"], trip_money: "Not sure",
-    trip_sev: "4 - Ruined a day", trip_contact: ["Hotel staff"], trip_ack: "Can't recall", trip_followups: "Can't recall", trip_resolved: "Still pending",
-    trip_sev_story: "The room we had confirmed was not available and the hotel kept saying tomorrow." },
-  "demo-fx-corporate": { purpose: "Work or client meetings", companions: ["Colleagues"], payer: "My employer (including reimbursement)", approver: "My manager",
-    amend: ["Flights or dates"], amend_outcome: "Done, but I had to chase", amend_approver: "Company travel desk or policy", trip_issue: ["No inconvenience at all"] },
-  "demo-fx-skipped": { trip_issue: ["Can't recall"] }, // spend and trip_count skipped
-  "demo-fx-noconcept": { trip_issue: ["No inconvenience at all"], bonus_optin: "Skip to the end" },
+  "demo-fx-noissue": { trip_issue: ["No inconvenience at all"] },
+  "demo-fx-sortedfast": { trip_issue: ["Lost or delayed baggage"], trip_sev: "3 - Really frustrating", sorted: "Quickly, by the travel company or app" },
+  "demo-fx-unresolved": { trip_issue: ["Flight delay or cancellation", "Hotel not as promised"], trip_worst: "Hotel not as promised", trip_sev: "4 - Ruined a day",
+    sorted: "It never got sorted", trip_sev_story: "The room we had confirmed was not available and the hotel kept saying tomorrow." },
+  "demo-fx-corporate": { purpose: "Work or client meetings", companions: ["Colleagues"], arranged: "My employer or company travel desk",
+    change: "Yes, but I had to chase", updates: "I had to keep asking", trip_issue: ["No inconvenience at all"] },
+  "demo-fx-skipped": { trip_issue: ["Can't recall"] }, // optional company question skipped
+  "demo-fx-noapp": { trip_issue: ["No inconvenience at all"], app_wants: ["None of these"] },
   "demo-fx-optout": { trip_issue: ["No inconvenience at all"], followup: "Not this time" }, // went back and said no; no contact fields sent
+  // an answer from the longer v2 questionnaire: old wording for who they booked with, and none of the v3-only questions
+  "demo-fx-legacy": { qv: "2", arranged: "Through a travel company", change: undefined, updates: undefined, app_wants: undefined, trip_issue: ["No inconvenience at all"] },
   "test-fixture-0001": { trip_issue: ["Lost or delayed baggage"], followup: "Yes, happy to chat", contact_phone: "+91 98765 43210" }
 };
 for (const [sid, extra] of Object.entries(FIX)) {
   const answers = Object.assign({}, base, extra);
-  for (const m of [{ type: "start" }, { type: "view", qid: "name" }, { type: "complete", answers, n: Object.keys(answers).length, persona: "The Squad Captain" }]) {
-    const res = G("doPost")({ postData: { contents: JSON.stringify(Object.assign({ v: 1, qv: "2", sid, device: "desktop", src: "fixture" }, m)) } });
+  const qv = answers.qv || "3"; delete answers.qv;
+  Object.keys(answers).forEach(k => answers[k] === undefined && delete answers[k]);
+  for (const m of [{ type: "start" }, { type: "view", qid: "gate_trip" }, { type: "complete", answers, n: Object.keys(answers).length, persona: "The Squad Captain" }]) {
+    const res = G("doPost")({ postData: { contents: JSON.stringify(Object.assign({ v: 1, qv, sid, device: "desktop", src: "fixture" }, m)) } });
     if (!JSON.parse(res.text).ok) fail("fixture rejected: " + sid + " " + res.text);
   }
 }
@@ -214,28 +218,37 @@ const F = G("analyze_")(d2.R, d2.S, new Date(), d2.tests);
 const row = (rows, label) => (rows.find(r => r[0] === label) || [label, 0])[1];
 const expect = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) fail(`fixture check "${what}": got ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`); else console.log(`  ✓ ${what}: ${JSON.stringify(got)}`); };
 console.log("\nFixture checks:");
-expect("completed responses (test record left out)", F.n, 7);
+expect("completed responses (test record left out)", F.n, 8);
 expect("test records counted separately", d2.tests.responses, 1);
-expect("answered the in-trip question", F.tripIssueBase, 7);
-expect("explicit no inconvenience", d2.R.filter(r => (r.a.trip_issue || []).includes("No inconvenience at all")).length, 4);
-expect("main incident base", F.worst.base, 2);
-expect("main incident: hotel (asked) and baggage (implied)", [row(F.worst.rows, "Hotel not as promised"), row(F.worst.rows, "Lost or delayed baggage")], [1, 1]);
-expect("follow-ups: zero kept as zero", row(F.followBands, "Zero: sorted on first contact"), 1);
-expect("follow-ups: can't recall kept apart", row(F.followBands, "Can't recall"), 1);
-expect("follow-up base", F.followN, 2);
-expect("first response: can't recall", row(F.ack.rows, "Can't recall"), 1);
-expect("resolved: still pending", row(F.resolved.rows, "Still pending"), 1);
-expect("corporate base", F.corpN, 1);
-expect("approver = manager while employer paid", F.payerApprover.rows.map(r => [r[0], r[1]]), [["My employer (including reimbursement)", 1]]);
-expect("booking changes asked", F.amendedN, 1);
-expect("change outcome", row(F.amendOutcome.rows, "Done, but I had to chase"), 1);
-expect("bonus round: offered / opted in", [F.bonus.offered, F.bonus.yes], [7, 1]);
-expect("idea scores stay zero when the only answer is None", F.features.every(f => f.score === 0), true);
-expect("idea ranking base", F.featureBase, 1);
-expect("interview: asked / said yes", [F.recruit[0][1], F.recruit[1][1]], [7, 0]);
-expect("spend skipped kept apart", d2.R.filter(r => !r.a.spend).length, 6);
+expect("short-version responses", F.curN, 7);
+expect("answered the on-the-trip question", F.tripIssueBase, 8);
+expect("explicit no inconvenience", d2.R.filter(r => (r.a.trip_issue || []).includes("No inconvenience at all")).length, 5);
+expect("main problem base", F.worst.base, 2);
+expect("main problem: hotel (asked) and baggage (implied)", [row(F.worst.rows, "Hotel not as promised"), row(F.worst.rows, "Lost or delayed baggage")], [1, 1]);
+expect("sorted: fast / never", [row(F.sorted.rows, "Quickly, by the travel company or app"), row(F.sorted.rows, "It never got sorted")], [1, 1]);
+expect("sorted base = people with a problem", F.sorted.base, 2);
+expect("booking change: asked / hard", [F.changeAsked, F.changeHard], [1, 1]);
+expect("change base leaves out the v2 record (not collected)", F.change.base, 7);
+expect("kept in the loop: had to keep asking", row(F.updates.rows, "I had to keep asking"), 1);
+expect("app asks: base / None", [F.appWants.base, F.appNone], [7, 1]);
+expect("app asks: live updates", row(F.appWants.rows, "Live updates if anything changes"), 6);
+expect("old 'Through a travel company' counted as 'A travel company or app'", row(F.arranged.rows, "A travel company or app"), 7);
+expect("interview: asked / said yes", [F.recruit[0][1], F.recruit[1][1]], [8, 0]);
 expect("usable incident accounts", F.quality.find(q => q[0].startsWith("Problems with a usable account"))[1], "1 of 2");
 expect("quotes carry their session id", F.quotes.map(q => q[5]), ["demo-fx-unresolved"]);
+expect("v3-only questions marked for older records", F.notCollected.map(x => x[1]), [7, 7, 2, 7]);
+// AI read: off without a key, and never sends contact details or session ids
+G("aiSummary")();
+expect("no AI call without a key", aiCalls.length, 0);
+props.set("OPENROUTER_API_KEY", "sk-or-test");
+G("aiSummary")();
+expect("one AI call with a key", aiCalls.length, 1);
+const sent = aiCalls.length ? aiCalls[0].body : "";
+expect("AI brief has no phone numbers or session ids", /98765|demo-fx|test-fixture/.test(sent), false);
+expect("AI brief includes the app asks and stories", /app_should_do_after_paying/.test(sent) && /hotel kept saying tomorrow/.test(sent), true);
+expect("AI read stored", JSON.parse(props.get("AI_SUMMARY") || "{}").text.startsWith("HEADLINE"), true);
+G("refreshDashboard")();
+props.delete("OPENROUTER_API_KEY"); props.delete("AI_SUMMARY");
 G("clearDemoData")(); G("clearTestData")();
 console.log(`After clearing fixtures: sessions=${se.getLastRow() - 1}, responses=${rs.getLastRow() - 1}, events=${ev.getLastRow() - 1}`);
 // empty data must still render every tab

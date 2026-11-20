@@ -59,7 +59,7 @@ const walker = `(async (mode, variant) => {
     if (main.querySelector('.scale')) { main.querySelectorAll('.sc')[variant ? 4 : 2].click(); const ta = main.querySelector('textarea'); if (ta) { ta.value = 'We lost about 5 hours and nobody told us anything until the gate.'; ta.dispatchEvent(new Event('input')); } go(); continue; }
     if (main.querySelector('.rk-slot')) { const o = main.querySelectorAll('.opt'); [1, 11, 3].forEach(i => o[i].click()); go(); continue; }
     // variant 1 reports two problems, so "Which one affected you most?" appears
-    if (variant && /inconvenience or problem/.test(t)) { const o = main.querySelectorAll('.opts button'); o[0].click(); o[2].click(); go(); continue; }
+    if (variant && /problem that affected you|inconvenience or problem/.test(t)) { const o = main.querySelectorAll('.opts button'); o[0].click(); o[2].click(); go(); continue; }
     const rg = main.querySelector('[role=radiogroup]');
     if (rg) {
       const opts = rg.querySelectorAll('button');
